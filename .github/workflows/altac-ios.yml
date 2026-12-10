@@ -66,7 +66,7 @@ jobs:
         run: |
           cd artifacts
           mv com.altac101016.launcher-*-ios.ipa Altac-Launcher-iOS.ipa
-          mv com.altac101016.launcher-*-ios.tipa Altac-Launcher-iOS-trollstore.tipa
+          mv com.altac101016.launcher-*-ios-trollstore.tipa Altac-Launcher-iOS-trollstore.tipa
           shasum -a 256 Altac-Launcher-iOS.ipa Altac-Launcher-iOS-trollstore.tipa | tee SHA256SUMS.txt
 
       - name: Keep the files on this run
