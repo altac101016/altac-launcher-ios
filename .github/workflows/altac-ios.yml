@@ -41,7 +41,9 @@ jobs:
 
       - name: Install build tools
         run: |
-          brew install ldid make
+          # Homebrew calls Intel Macs "Tier 3" and can exit with an error even after installing; check the tools instead.
+          brew install ldid make || true
+          command -v ldid && command -v gmake
           cmake --version
           ls -d /Applications/Xcode*.app
           # The app code uses iOS 26 APIs, so use the newest Xcode 26 on the machine.
