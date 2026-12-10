@@ -18,8 +18,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  runner-check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Linux runner works"
+
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
       - name: Checkout (with submodules)
