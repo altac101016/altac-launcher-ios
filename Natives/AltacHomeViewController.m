@@ -168,7 +168,7 @@ static void *AltacProgressContext = &AltacProgressContext;
     } else if ([method isEqualToString:@"openFolder"]) {
         reply([self openFolder:text(0)], nil);
     } else if ([method isEqualToString:@"openDownloadPage"]) {
-        [UIApplication.sharedApplication openURL:[NSURL URLWithString:[AltacSite stringByAppendingString:@"/#download"]] options:@{} completionHandler:nil];
+        [self openInstaller];
         reply(nil, nil);
     } else if ([method isEqualToString:@"saveText"]) {
         reply([self saveText:text(1) name:text(0)], nil);
@@ -341,6 +341,29 @@ static void *AltacProgressContext = &AltacProgressContext;
 }
 
 #pragma mark Other options
+
+// Update button: hand the newest build to the app that installed this one, so it only needs one tap there.
+// TrollStore build → TrollStore; otherwise SideStore, then AltStore; if none opens, the download page.
+- (void)openInstaller {
+    NSString *release = @"https://github.com/altac101016/altac-launcher-ios/releases/latest/download/";
+    BOOL trollStore = getEntitlementValue(@"jb.pmap_cs.custom_trust");
+    NSString *file = [release stringByAppendingString:trollStore ? @"Altac-Launcher-iOS-trollstore.tipa" : @"Altac-Launcher-iOS.ipa"];
+    NSString *encoded = [file stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.alphanumericCharacterSet];
+    NSMutableArray<NSURL *> *targets = [NSMutableArray new];
+    if (trollStore) [targets addObject:[NSURL URLWithString:[@"apple-magnifier://install?url=" stringByAppendingString:encoded]]];
+    [targets addObject:[NSURL URLWithString:[@"sidestore://install?url=" stringByAppendingString:encoded]]];
+    [targets addObject:[NSURL URLWithString:[@"altstore://install?url=" stringByAppendingString:encoded]]];
+    [targets addObject:[NSURL URLWithString:[AltacSite stringByAppendingString:@"/#download"]]];
+    [self openFirstOf:targets];
+}
+
+- (void)openFirstOf:(NSArray<NSURL *> *)targets {
+    if (targets.count == 0) return;
+    NSArray<NSURL *> *rest = [targets subarrayWithRange:NSMakeRange(1, targets.count - 1)];
+    [UIApplication.sharedApplication openURL:targets.firstObject options:@{} completionHandler:^(BOOL opened) {
+        if (!opened) dispatch_async(dispatch_get_main_queue(), ^{ [self openFirstOf:rest]; });
+    }];
+}
 
 - (NSString *)openFolder:(NSString *)key {
     if (![key isEqualToString:AltacPlayable]) return @"This event has no files on iPhone yet. / Este evento aún no tiene archivos en iPhone.";
