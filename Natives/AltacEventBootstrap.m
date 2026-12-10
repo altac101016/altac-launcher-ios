@@ -1,0 +1,82 @@
+#import "AltacEventBootstrap.h"
+#import "PLProfiles.h"
+#import <CommonCrypto/CommonDigest.h>
+
+static void requireAltac(BOOL condition, NSString *reason) {
+    if (!condition) @throw [NSException exceptionWithName:@"AltacEventSetup" reason:reason userInfo:nil];
+}
+static NSString *altacHash(NSData *data) {
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(data.bytes, (CC_LONG)data.length, digest);
+    NSMutableString *value = NSMutableString.string;
+    for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) [value appendFormat:@"%02x", digest[i]];
+    return value;
+}
+static NSString *altacPath(NSString *root, NSString *relative) {
+    requireAltac([relative isKindOfClass:NSString.class] && relative.length > 0 && !relative.isAbsolutePath, @"Invalid event path");
+    NSString *current = root;
+    for (NSString *part in [relative componentsSeparatedByString:@"/"]) {
+        requireAltac(part.length > 0 && ![part isEqual:@"."] && ![part isEqual:@".."] && ![part containsString:@"\\"] && ![part containsString:@":"], @"Unsafe event path");
+        requireAltac(![@[@"host-access.json", @"altac-host-access.json", @"altac-event-access.json"] containsObject:part.lowercaseString], @"Private credential in event pack");
+        current = [current stringByAppendingPathComponent:part];
+        NSDictionary *attributes = [NSFileManager.defaultManager attributesOfItemAtPath:current error:nil];
+        requireAltac(![attributes[NSFileType] isEqual:NSFileTypeSymbolicLink], @"Linked event file");
+    }
+    return current;
+}
+static void altacWrite(NSData *bytes, NSString *path) {
+    NSError *error = nil;
+    BOOL made = [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&error];
+    requireAltac(made, error.localizedDescription ?: @"Cannot create event directory");
+    requireAltac([bytes writeToFile:path options:NSDataWritingAtomic error:&error], error.localizedDescription ?: @"Cannot write event file");
+}
+void installAltacBundledEvent(void) {
+    // The playable event bundled in the app (same files as the Android launcher). Fabric 0.19.5 for Minecraft 1.21.1.
+    NSString *events = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"altac-events"];
+    NSString *assets = [events stringByAppendingPathComponent:@"present-panic"];
+    NSData *manifestBytes = [NSData dataWithContentsOfFile:[assets stringByAppendingPathComponent:@"event.json"]];
+    requireAltac(manifestBytes.length > 0 && manifestBytes.length <= 2097152, @"Missing event metadata");
+    NSDictionary *manifest = [NSJSONSerialization JSONObjectWithData:manifestBytes options:0 error:nil];
+    requireAltac([manifest[@"schema"] intValue] == 1 && [manifest[@"id"] isEqual:@"present-panic"], @"Invalid bundled event");
+    NSString *version = @"fabric-loader-0.19.5-1.21.1";
+    NSCharacterSet *invalid = [[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"] invertedSet];
+    requireAltac(version.length > 0 && [version rangeOfCharacterFromSet:invalid].location == NSNotFound, @"Invalid Fabric version");
+    NSData *fabric = [NSData dataWithContentsOfFile:[events stringByAppendingPathComponent:@"fabric-profile.json"]];
+    requireAltac(fabric.length <= 2097152 && [altacHash(fabric) isEqual:@"900098014a0964843528b74e078b565f22e02c18778cdaceeecbf28f0f16c526"], @"Fabric checksum failed");
+    NSDictionary *fabricProfile = [NSJSONSerialization JSONObjectWithData:fabric options:0 error:nil];
+    requireAltac([fabricProfile[@"id"] isEqual:version] && [fabricProfile[@"inheritsFrom"] isEqual:manifest[@"minecraft"]], @"Wrong Fabric profile");
+    NSString *root = [@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
+    NSString *game = altacPath(root, @"altac-events/present-panic");
+    NSArray *files = manifest[@"files"];
+    requireAltac([files isKindOfClass:NSArray.class] && files.count <= 10000, @"Invalid event files");
+    NSMutableSet *names = NSMutableSet.set;
+    NSMutableArray *verified = NSMutableArray.array;
+    NSUInteger total = 0;
+    for (NSDictionary *file in files) {
+        NSString *relative = file[@"path"];
+        NSString *target = altacPath(game, relative);
+        NSString *first = [relative componentsSeparatedByString:@"/"].firstObject;
+        requireAltac([@[@"mods", @"config", @"defaultconfigs", @"resourcepacks", @"shaderpacks", @"scripts", @"kubejs", @"saves", @"options.txt", @"optionsof.txt", @"servers.dat"] containsObject:first], @"Unsupported event content");
+        requireAltac(![names containsObject:relative.lowercaseString], @"Duplicate event content");
+        [names addObject:relative.lowercaseString];
+        long long size = [file[@"size"] longLongValue];
+        requireAltac(size >= 0 && size <= 33554432 && (total += size) <= 67108864, @"Event exceeds native starter limit");
+        NSData *bytes = [NSData dataWithContentsOfFile:altacPath([assets stringByAppendingPathComponent:@"files"], relative)];
+        requireAltac(bytes != nil && bytes.length == size && [altacHash(bytes) isEqual:file[@"sha256"]], @"Event checksum failed");
+        [verified addObject:@{@"file":file, @"path":target, @"bytes":bytes}];
+    }
+    for (NSDictionary *entry in verified) {
+        if ([entry[@"file"][@"mode"] isEqual:@"once"] && [NSFileManager.defaultManager fileExistsAtPath:entry[@"path"]]) continue;
+        altacWrite(entry[@"bytes"], entry[@"path"]);
+    }
+    altacWrite(fabric, altacPath(root, [NSString stringWithFormat:@"versions/%@/%@.json", version, version]));
+    NSString *name = @"Present Panic BETA TEST";
+    NSMutableDictionary *profile = [PLProfiles.current.profiles[name] mutableCopy] ?: NSMutableDictionary.dictionary;
+    profile[@"name"] = name;
+    profile[@"lastVersionId"] = version;
+    profile[@"gameDir"] = @"./altac-events/present-panic";
+    profile[@"javaVersion"] = @"21";
+    PLProfiles.current.profiles[name] = profile;
+    PLProfiles.current.selectedProfileName = name;
+    [PLProfiles.current save];
+}

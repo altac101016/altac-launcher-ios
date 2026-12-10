@@ -1,0 +1,28 @@
+{
+ "schema": 1,
+ "id": "present-panic",
+ "name": "Present Panic BETA TEST",
+ "version": "1.0.1",
+ "description": "BETA TEST: things may break or change. Grab presents off Santa's conveyors and deliver each one down the chimney of the right house. Most points wins; the fewest go out. A new event by Altac101016.",
+ "minecraft": "1.21.1",
+ "loader": {
+  "type": "fabric",
+  "version": "0.19.3"
+ },
+ "memory": 4,
+ "server": "dsfsd.seedloaf.gg",
+ "files": [
+  {
+   "path": "mods/fabric-api-0.116.17+1.21.1.jar",
+   "size": 2452735,
+   "sha256": "79ac44b40780acbd884b34c50be1e39af682847e5f5cb3b1fddeeaa768dce800",
+   "mode": "managed"
+  },
+  {
+   "path": "mods/present-panic-1.0.1.jar",
+   "size": 12569321,
+   "sha256": "7efd761b3cb98e6c4d9efbaaecd21386355265e427c1003711b8f26805e1e2a5",
+   "mode": "managed"
+  }
+ ]
+}
