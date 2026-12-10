@@ -51,6 +51,9 @@ jobs:
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
 
+      - name: Stamp the build number (the app's update check compares it with the latest release)
+        run: echo "$GITHUB_RUN_NUMBER" > Natives/resources/altac-build.txt
+
       - name: Build the Java part one file at a time
         # Parallel javac runs can leave an empty .class file (the Makefile checks for it and stops).
         run: |

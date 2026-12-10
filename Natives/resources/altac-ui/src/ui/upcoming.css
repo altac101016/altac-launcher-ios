@@ -1,0 +1,24 @@
+.upcoming-card .upcoming-preview{width:100%;height:100%;object-fit:cover;display:block}
+.upcoming-card .card-art{overflow:hidden;position:relative;background:#111111}
+.upcoming-card .pill{position:absolute;left:14px;top:14px;background:#191919d9}
+.upcoming-card button:disabled{opacity:.7;cursor:not-allowed}
+.beta-card .upcoming-preview{width:100%;height:100%;object-fit:cover;display:block}
+.beta-card .card-art{overflow:hidden;position:relative;background:#111111}
+.beta-card .pill{position:absolute;left:14px;top:14px;background:#eaeaea;color:#1d1d1d;font-weight:800}
+.upcoming-hero{isolation:isolate;overflow:hidden}
+.upcoming-hero .hero-content{position:relative;z-index:2;max-width:62%}
+.upcoming-hero .hero-meta{color:#bbbbbb;font-size:9px;letter-spacing:2px;margin:18px 0}
+.upcoming-hero .upcoming-hero-art{position:absolute;inset:0 0 0 auto;width:54%;height:100%;opacity:1;overflow:hidden}
+.upcoming-hero-art>.upcoming-preview{display:block;width:100%;height:100%;object-fit:cover;opacity:1;filter:none;mask-image:linear-gradient(to right,transparent,#000000 28%)}
+.upcoming-hero-art::after{content:"";position:absolute;inset:0;background:none;pointer-events:none}
+.upcoming-hero-art .orbit{opacity:.35;z-index:1}
+.upcoming-hero-art .hero-logo{left:auto;right:34px;top:34px;width:100px;height:124px;opacity:.13;z-index:2}
+.upcoming-hero-art .creator-caption{right:25px;bottom:22px;z-index:2}
+.upcoming-hero .primary:disabled{opacity:1;cursor:default;background:#eaeaea1a;border-color:#eaeaea55;color:var(--lime)}
+.upcoming-card .card-art{height:140px;background:#1e1e1e}
+.upcoming-card .card-art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#1e1e1e77,transparent 70%);pointer-events:none}
+.upcoming-card .card-art .pill{z-index:1;border-color:#5a5a5a;color:#dcdcdc}
+@media(max-width:1100px){.upcoming-hero .hero-content{max-width:66%}.upcoming-hero .upcoming-hero-art{width:50%;right:0}}
+
+.upcoming-card .upcoming-preview{filter:none}
+html[data-artwork-colors=muted] .upcoming-preview,html[data-artwork-colors=muted] .event-thumbnail,html[data-artwork-colors=muted] .featured-event-thumbnail{filter:grayscale(1);opacity:.72}

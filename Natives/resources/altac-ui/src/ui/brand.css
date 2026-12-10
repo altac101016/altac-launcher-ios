@@ -1,0 +1,13 @@
+.logo{width:56px;height:56px;border-radius:13px;padding:4px;line-height:normal;letter-spacing:0;flex-shrink:0;background:#ffffff}
+.logo>img{display:block;object-fit:contain;width:44px;height:48px;position:relative;left:-2px}
+.skin-badge{position:absolute;width:22px;height:22px;bottom:-4px;right:-5px;image-rendering:pixelated;border:2px solid #141414;border-radius:5px;background:#232323}
+.brand{gap:12px}
+.hero-content{max-width:64%}
+.creator-art{right:1%;width:330px;height:100%}
+.creator-skin{position:absolute;right:6px;top:-1px;width:300px;height:290px;z-index:2;filter:drop-shadow(0 12px 14px #10101060)}
+.hero-logo{position:absolute;left:-23px;top:44px;width:132px;height:170px;object-fit:contain;filter:invert(1);opacity:.2;transform:rotate(-10deg);z-index:1}
+.creator-caption{position:absolute;right:88px;bottom:12px;color:#c0c0c0;font-size:8px;letter-spacing:2px;z-index:3;background:#1d1d1db0;border-radius:20px;padding:6px 10px}
+.card-logo{height:67px;width:67px;object-fit:contain;filter:invert(1);opacity:.7}
+.guest-notice{font-size:11px;line-height:1.7;padding:13px;border:1px solid #484848;border-radius:8px;background:#242424;color:#b5b5b5;margin-top:17px}
+.username-hint{font-size:10px!important;margin-top:8px!important}
+@media(max-width:1100px){.creator-art{right:-34px;opacity:.92}.hero-content{max-width:66%}}

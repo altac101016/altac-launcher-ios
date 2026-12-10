@@ -1,0 +1,7 @@
+html:not(.custom-appearance){--lime:#c4ef57;--purple:#a894f5;--bg:#101018;--panel:#1c1c29;--border:#353348;--muted:#afadc1}
+html:not(.custom-appearance) body{background:#101018}
+html:not(.custom-appearance) .hero{background:linear-gradient(120deg,#29243f,#1e2837 65%,#243836)}
+html:not(.custom-appearance) .button.primary{background:#c4ef57;color:#17200b;border-color:#c4ef57}
+html:not(.custom-appearance) .sidebar{background:#171622}
+html:not(.custom-appearance) .card-art{background:linear-gradient(135deg,#37304e,#254844)}
+html:not(.custom-appearance) .eyebrow{color:#c4ef57}

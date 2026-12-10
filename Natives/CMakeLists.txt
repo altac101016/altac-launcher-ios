@@ -95,6 +95,7 @@ target_link_libraries(AmethystAccountJNI)
 # Angel Aura Amethyst
 add_executable(AngelAuraAmethyst
   AltacEventBootstrap.m
+  AltacHomeViewController.m
   dyld_bypass_validation.m
   dyld_patch_platform.m
   main.m

@@ -2,6 +2,7 @@
 #import "ios_uikit_bridge.h"
 #import "utils.h"
 #import "AltacEventBootstrap.h"
+#import "AltacHomeViewController.h"
 
 extern UIWindow *mainWindow;
 
@@ -30,7 +31,8 @@ extern UIWindow *mainWindow;
         [self.window makeKeyAndVisible];
         return;
     }
-    launchInitialViewController(self.window);
+    // Altac: the home screen is the PC launcher's page (AltacHomeViewController), not Amethyst's menus.
+    self.window.rootViewController = [AltacHomeViewController new];
     [self.window makeKeyAndVisible];
 }
 

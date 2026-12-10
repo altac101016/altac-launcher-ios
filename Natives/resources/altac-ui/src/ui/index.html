@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1100">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Altac Launcher</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="upcoming.css">
+  <link rel="stylesheet" href="event-editor.css">
+  <link rel="stylesheet" href="artwork-fit.css">
+  <link rel="stylesheet" href="altac-identity.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#"><span class="logo"><img src="../../assets/altac-logo.png" alt="Altac"></span><div>ALTAC<span>LAUNCHER</span></div></a><p class="brand-quote">Our minds are our only limitation.</p>
+    <div class="nav-caption" data-i18n="your_space">YOUR SPACE</div>
+    <nav>
+      <button class="nav-item active" data-view="events"><span>◈</span><span data-i18n="events">Events</span><span class="count" id="event-count">0</span></button>
+      <button class="nav-item" data-view="settings"><span>⚙</span><span data-i18n="settings">Settings</span></button>
+    </nav>
+    <button id="smp-shortcut" class="instance-shortcut"><img src="../../assets/altac-smp-logo.png" alt=""><span>Altac SMP<small data-i18n="main_instance">MAIN INSTANCE</small></span></button>
+    <div class="account"><div class="avatar" id="avatar">G</div><div class="account-info"><strong id="account-name" data-i18n="guest">Guest</strong><span id="account-type" data-i18n="guest_account">Guest profile</span></div></div>
+    <button class="signin" id="login" data-i18n="choose_username">Choose username ↗</button>
+  </aside>
+  <main>
+    <header class="topbar"><span><span class="status-dot"></span><span data-i18n="event_hub">EVENT HUB</span></span><div><button id="refresh" class="quiet" data-i18n="refresh">↻ Refresh</button><select id="language" aria-label="Language"><option value="en">English</option><option value="es">Español</option></select></div></header>
+    <section id="events-view" class="view">
+      <div class="heading"><h1 data-i18n="clean_play">Play</h1><button class="button outline" id="add-event" data-i18n="add_event">Add event</button></div>
+      <div id="featured" class="hero empty-hero"><div class="hero-content"><span class="pill" data-i18n="all_set">YOUR NEXT ADVENTURE</span><h2 data-i18n="bring_event">Bring your event<br>to ALT.</h2><p data-i18n="import_explain">Add an event link or import a pack from your host.</p><button class="button primary" id="hero-add" data-i18n="add_event">＋ Add event</button></div><div class="arena-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="art-mark">△</div><span class="art-square">□</span><span class="art-circle">○</span></div></div>
+      <div class="section-label"><h3 data-i18n="library">Your event library</h3><span id="library-count"></span></div>
+      <div class="event-grid" id="event-grid"></div>
+      <details id="archived-instances" class="archived-library" hidden><summary id="archived-summary">Archived</summary><div class="event-grid" id="archived-grid"></div></details>
+      <div class="empty-state" id="empty-state"><span>⊞</span><strong data-i18n="no_events">No events yet</strong><p data-i18n="no_events_description">Your host’s pack takes care of every mod and setting.</p></div>
+    </section>
+    <section id="settings-view" class="view hidden"><div class="eyebrow">Altac Launcher</div><h1 data-i18n="make_yours">Make it yours.</h1><p class="subheading" data-i18n="settings_explain">A few preferences. Everything else is automatic.</p><form class="panel" id="settings-form"><label><span data-i18n="memory">Minecraft memory</span><select id="memory"><option value="0" data-i18n="automatic_ram">Automatic (event recommendation)</option><option value="2">2 GB</option><option value="4">4 GB</option><option value="6">6 GB</option><option value="8">8 GB</option><option value="12">12 GB</option><option value="16">16 GB</option></select></label><p class="setting-note" data-i18n="isolated">Event packs have their own game folders. Your regular Minecraft installation and worlds stay separate.</p><button class="button primary" type="submit" data-i18n="save">Save preferences</button></form><div class="panel"><h3 data-i18n="launcher_updates">Launcher updates</h3><p id="update-status" role="status" data-i18n="update_check_hint">Check for the latest Altac Launcher release.</p><div class="card-actions"><button class="button outline" id="check-updates" data-i18n="check_updates">Check for updates</button><button class="button primary hidden" id="install-update" data-i18n="install_update">Install update and restart</button></div></div><div class="tip"><span>◈</span><div><strong data-i18n="account_note">Your Minecraft account</strong><p data-i18n="account_explain">Microsoft handles sign-in. ALT never asks for your password and stores remembered sign-ins using your operating system’s encryption.</p></div></div></section>
+  </main>
+  <div id="activity" class="activity hidden" role="status" aria-live="polite"><div class="spinner"></div><div><strong id="activity-title"></strong><span id="activity-detail"></span><progress id="progress"></progress></div></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <dialog id="add-dialog"><form id="link-form"><button type="button" class="dialog-close" id="close-dialog" aria-label="Close">×</button><span class="eyebrow">ALT EVENTS</span><h2 data-i18n="add_event">Add event</h2><p data-i18n="add_link_explain">Paste the event or catalog link your host shared.</p><label><span data-i18n="event_link">Event link</span><input type="url" required id="event-url" placeholder="https://your-event.com/catalog.json"></label><button class="button primary full-width" type="submit" data-i18n="add_from_link">Add from link ↗</button></form><div class="or" data-i18n="or">OR</div><button class="button outline full-width" id="import-pack" data-i18n="import_pack">Import .altpack file</button></dialog>
+  <dialog id="guest-dialog"><form id="guest-form"><button type="button" class="dialog-close" id="close-guest" aria-label="Close">×</button><span class="eyebrow">ALT GUEST</span><h2 data-i18n="guest_title">Pick your name.</h2><p data-i18n="guest_explain">Choose a username for your events. No Microsoft sign-in.</p><label><span data-i18n="username">Username</span><input id="guest-name" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="off" placeholder="Random nickname"></label><p class="username-hint" data-i18n="username_hint">3–16 letters, numbers, or underscores.</p><div class="guest-notice" data-i18n="guest_servers">Guest play works in singleplayer and on servers that allow guest players. Authenticated servers require a Microsoft account.</div><button class="button primary full-width" type="submit" data-i18n="continue_guest">Continue as guest ↗</button></form></dialog>
+  <template id="owner-studio-template">    <section id="host-view" class="view hidden">
+      <div class="eyebrow" data-i18n="for_hosts">FOR EVENT HOSTS</div><h1 data-i18n="build_event">Build it once.<br>Bring everyone.</h1><p class="subheading" data-i18n="host_explain">Put your mods and settings in a folder. ALT turns it into a ready-to-play event pack.</p>
+      <form id="host-form" class="panel">
+        <div class="form-title"><span>⊞</span><h3 data-i18n="event_details">Event details</h3></div>
+        <div class="form-grid">
+          <label><span data-i18n="event_name">Event name</span><input id="host-name" required maxlength="100" placeholder="Squid Craft Games" value="Squid Craft Games"></label>
+          <label><span data-i18n="event_id">Event ID</span><input id="host-id" required pattern="[a-z0-9][a-z0-9_-]*" maxlength="64" value="squid-craft"></label>
+          <label><span data-i18n="pack_version">Pack version</span><input id="host-version" required value="1.0.0" maxlength="50"></label>
+          <label><span data-i18n="minecraft_version">Minecraft version</span><input id="host-minecraft" required value="1.21.1"></label>
+          <label><span data-i18n="loader">Mod loader</span><select id="host-loader"><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="quilt">Quilt</option><option value="vanilla">Vanilla</option></select></label>
+          <label><span data-i18n="loader_version">Loader version</span><input id="host-loader-version" value="0.19.3" required></label>
+          <label><span data-i18n="server_address">Event server (optional)</span><input id="host-server" placeholder="play.your-event.com"></label>
+          <label><span data-i18n="recommended_ram">Recommended RAM</span><select id="host-memory"><option value="2">2 GB</option><option value="4" selected>4 GB</option><option value="6">6 GB</option><option value="8">8 GB</option><option value="12">12 GB</option></select></label>
+          <label class="full"><span data-i18n="description">Description</span><textarea id="host-description" rows="2" maxlength="1000" placeholder="Your next challenge is waiting."></textarea></label>
+        </div>
+        <div class="folder-picker"><div><strong data-i18n="event_mods">Event mods</strong><p data-i18n="add_mods_hint">Choose your Fabric 1.21.1 .jar files, including their dependencies.</p></div><button type="button" id="add-mods" class="button outline" data-i18n="add_mods">Add mods (.jar)</button></div>
+        <div class="folder-picker"><div><strong data-i18n="content_folder">Content folder</strong><p id="content-path" data-i18n="content_hint">Contains mods/, config/, resourcepacks/, shaderpacks/…</p></div><button type="button" id="choose-content" class="button outline" data-i18n="choose_folder">Choose folder</button></div>
+        <div class="folder-picker"><div><strong data-i18n="export_folder">Export folder</strong><p id="destination-path" data-i18n="export_hint">Where your shareable event pack will be saved.</p></div><button type="button" id="choose-destination" class="button outline" data-i18n="choose_folder">Choose folder</button></div>
+        <button class="button outline" type="button" id="save-draft" data-i18n="save_draft">Save draft for later</button><div class="form-footer"><p data-i18n="export_note">Includes a shareable .altpack and files for automatic online updates.</p><button class="button primary" id="export-button" type="submit" data-i18n="export">Export event pack ↗</button></div>
+      </form>
+      <div class="tip"><span>↗</span><div><strong data-i18n="share_title">Two ways to share</strong><p data-i18n="share_explain">Send the .altpack directly, or upload the exported folder to HTTPS hosting and share its catalog.json link. Update that folder and players receive your changes before their next launch.</p><p data-i18n="compatibility">Use client-compatible mods for the selected loader and Minecraft version. Include required dependencies.</p></div></div>
+    </section>
+</template>
+  <script src="events-data.js"></script><script src="android-bridge.js"></script><script src="branding.js"></script>
+  <script src="app.js"></script>
+  <script src="event-editor.js"></script>
+  <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="regular-colors.css">
+  <script src="appearance.js"></script>
+  <link rel="stylesheet" href="library.css">
+  <link rel="stylesheet" href="clean.css">
+  <script src="discord-settings.js"></script>
+<link rel="stylesheet" href="profile.css"><script src="profile-preview.js"></script><script src="profile.js"></script>
+<link rel="stylesheet" href="altac-theme.css"><script src="intro.js"></script>
+<link rel="stylesheet" href="professional.css">
+<link rel="stylesheet" href="studio.css"><script src="studio.js"></script>
+<link rel="stylesheet" href="android.css">
+</body>
+</html>

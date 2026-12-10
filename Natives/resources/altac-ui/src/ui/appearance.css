@@ -1,0 +1,11 @@
+.appearance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:20px 0}.appearance-grid input[type=color]{height:44px;padding:4px;cursor:pointer}.appearance-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.appearance-note{font-size:12px;color:var(--muted);line-height:1.7}.appearance-grid input[type=range]{padding:0;accent-color:var(--custom-accent)}
+html.custom-appearance{--lime:var(--custom-accent);--purple:var(--custom-accent);--white:var(--custom-text);--panel:var(--custom-panel);--muted:var(--custom-muted);--border:var(--custom-border);background:var(--custom-background)}
+html.custom-appearance body{background:transparent!important;color:var(--custom-text)!important;isolation:isolate}
+html.custom-appearance body:before{content:"";position:fixed;inset:-30px;z-index:-1;background-image:linear-gradient(rgb(0 0 0 / var(--custom-dim)),rgb(0 0 0 / var(--custom-dim))),var(--custom-image);background-size:cover;background-position:center;filter:blur(var(--custom-blur));pointer-events:none}
+html.custom-appearance .sidebar,html.custom-appearance .panel,html.custom-appearance .event-card,html.custom-appearance dialog,html.custom-appearance .activity{background:var(--custom-panel)!important;color:var(--custom-text)!important;border-color:var(--custom-border)!important}
+html.custom-appearance .hero,html.custom-appearance .how,html.custom-appearance .tip,html.custom-appearance .card-art{background:var(--custom-panel)!important;border-color:var(--custom-border)!important}
+html.custom-appearance .button.primary{background:var(--custom-accent)!important;color:var(--custom-on-accent)!important;border-color:var(--custom-accent)!important}
+html.custom-appearance h1,html.custom-appearance h2,html.custom-appearance h3,html.custom-appearance label,html.custom-appearance strong{color:var(--custom-text)!important}
+html.custom-appearance input,html.custom-appearance select,html.custom-appearance textarea{background:var(--custom-background)!important;color:var(--custom-text)!important;border-color:var(--custom-border)!important}
+html.custom-appearance .nav-button.active,html.custom-appearance .eyebrow{color:var(--custom-accent)!important}
+@media(max-width:1000px){.appearance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

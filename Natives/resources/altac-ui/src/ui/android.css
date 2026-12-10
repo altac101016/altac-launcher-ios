@@ -1,0 +1,5 @@
+/* Altac Launcher for Android: only hides what a phone can't use. Everything else is the desktop styling. */
+/* Discord and joining events by link/file are PC-only; every official event already ships in the app. */
+#discord-settings, #discord-activity, #add-event, #hero-add, #add-dialog { display: none !important; }
+html.altac-android, html.altac-android body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+html.altac-android input, html.altac-android textarea { -webkit-user-select: text; user-select: text; }
