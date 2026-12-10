@@ -48,7 +48,7 @@ jobs:
       - name: Build ipa (SideStore/AltStore) and tipa (TrollStore)
         run: |
           export PATH="$(brew --prefix make)/libexec/gnubin:$PATH"
-          make -j$(sysctl -n hw.ncpu) package PLATFORM=2 BOOTJDK="$JAVA_HOME/bin"
+          make -k -j$(sysctl -n hw.ncpu) package PLATFORM=2 BOOTJDK="$JAVA_HOME/bin"
           make -j$(sysctl -n hw.ncpu) package PLATFORM=2 BOOTJDK="$JAVA_HOME/bin" TROLLSTORE_JIT_ENT=1
           ls -la artifacts
 
