@@ -30,14 +30,14 @@
  const w=k=>words[k][typeof language!=='undefined'&&language==='es'?1:0];
  function info(event,hero){
   const box=document.getElementById('ps-info');if(!box)return;
-  const about=event?.description||hero.querySelector('.hero-content p')?.textContent||'';
+  const about=(event&&typeof eventDescription==='function'?eventDescription(event):event?.description)||hero.querySelector('.hero-content p')?.textContent||'';
   const rows=[];
   rows.push([w('status'),event?.comingSoon?(event.soonLabel?w('soonShort'):w('soon')):w('ready')]);
   if(event?.version)rows.push([w('version'),event.version]);
   if(event?.minecraft)rows.push([w('minecraft'),event.minecraft]);
   if(event?.loader?.type)rows.push([w('loader'),event.loader.type[0].toUpperCase()+event.loader.type.slice(1)+(event.loader.version?' '+event.loader.version:'')]);
   if(event?.memory)rows.push([w('memory'),event.memory+' GB']);
-  if(event&&!event.comingSoon)rows.push([w('play'),event.server?w('server'):w('solo')]);
+  if(event&&!event.comingSoon)rows.push([w('play'),event.server||event.id==='tres-cerditos'?w('server'):w('solo')]);
   const card=(title,body)=>{const c=document.createElement('section');c.className='ps-card';const h=document.createElement('h4');h.textContent=title;c.append(h,body);return c;};
   const p=document.createElement('p');p.textContent=about;
   const dl=document.createElement('dl');for(const [k,v] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;dl.append(dt,dd);}
@@ -95,6 +95,7 @@
 
   // whenever the chosen event changes: background, preview panel, tile highlight
   let shown=null,pending=0;
+  let shownLang=null;
   async function stage(){
    pending=0;if(!hero)return;
    const id=hero.dataset.eventId||'';
@@ -102,6 +103,10 @@
    for(const card of grid?.querySelectorAll('.event-card')||[]){card.classList.toggle('is-selected',card.dataset.eventId===id);card.tabIndex=0;}
    const art=hero.querySelector('.arena-art');
    const pic=hero.querySelector('.featured-event-thumbnail,.upcoming-preview,.smp-hero-logo');
+   // the About/Details boxes follow the language too
+   const lang=typeof language!=='undefined'?language:'en';
+   if(id===shown&&lang!==shownLang)info(event,hero);
+   shownLang=lang;
    if(id!==shown){
     if(shown!==null)tick();
     shown=id;info(event,hero);

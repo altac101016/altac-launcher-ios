@@ -18,7 +18,7 @@ extern NSMutableArray<NSDictionary *> *remoteVersionList;
 
 static NSString *const AltacScheme = @"altac";
 static NSString *const AltacSite = @"https://altac-launcher.literate-fenugreek.workers.dev";
-static NSString *const AltacPlayable = @"present-panic";
+static NSString *const AltacPlayable = @"tres-cerditos";
 static NSString *const AltacVersionId = @"fabric-loader-0.19.5-1.21.1";
 static void *AltacProgressContext = &AltacProgressContext;
 
@@ -296,7 +296,7 @@ static void *AltacProgressContext = &AltacProgressContext;
             return;
         }
         self.launching = YES;
-        [self sendProgress:@{@"phase": @"launch", @"message": @"Present Panic"}];
+        [self sendProgress:@{@"phase": @"launch", @"message": @"Los 3 Cerditos"}];
         [self invokeAfterJITEnabled:^{
             UIKit_launchMinecraftSurfaceVC(self.view.window, metadata);
         }];
@@ -369,7 +369,7 @@ static void *AltacProgressContext = &AltacProgressContext;
     if (![key isEqualToString:AltacPlayable]) return @"This event has no files on iPhone yet. / Este evento aún no tiene archivos en iPhone.";
     NSString *problem = [self prepareEvent:key];
     if (problem) return problem;
-    NSString *folder = [[@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath] stringByAppendingPathComponent:@"altac-events/present-panic"];
+    NSString *folder = [[@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath] stringByAppendingPathComponent:@"altac-events/tres-cerditos"];
     NSString *encoded = [folder stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLPathAllowedCharacterSet];
     NSURL *files = [NSURL URLWithString:[@"shareddocuments://" stringByAppendingString:encoded]];
     [UIApplication.sharedApplication openURL:files options:@{} completionHandler:^(BOOL opened) {

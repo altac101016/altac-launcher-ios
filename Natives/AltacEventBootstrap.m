@@ -33,11 +33,11 @@ static void altacWrite(NSData *bytes, NSString *path) {
 void installAltacBundledEvent(void) {
     // The playable event bundled in the app (same files as the Android launcher). Fabric 0.19.5 for Minecraft 1.21.1.
     NSString *events = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"altac-events"];
-    NSString *assets = [events stringByAppendingPathComponent:@"present-panic"];
+    NSString *assets = [events stringByAppendingPathComponent:@"tres-cerditos"];
     NSData *manifestBytes = [NSData dataWithContentsOfFile:[assets stringByAppendingPathComponent:@"event.json"]];
     requireAltac(manifestBytes.length > 0 && manifestBytes.length <= 2097152, @"Missing event metadata");
     NSDictionary *manifest = [NSJSONSerialization JSONObjectWithData:manifestBytes options:0 error:nil];
-    requireAltac([manifest[@"schema"] intValue] == 1 && [manifest[@"id"] isEqual:@"present-panic"], @"Invalid bundled event");
+    requireAltac([manifest[@"schema"] intValue] == 1 && [manifest[@"id"] isEqual:@"tres-cerditos"], @"Invalid bundled event");
     NSString *version = @"fabric-loader-0.19.5-1.21.1";
     NSCharacterSet *invalid = [[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"] invertedSet];
     requireAltac(version.length > 0 && [version rangeOfCharacterFromSet:invalid].location == NSNotFound, @"Invalid Fabric version");
@@ -46,7 +46,7 @@ void installAltacBundledEvent(void) {
     NSDictionary *fabricProfile = [NSJSONSerialization JSONObjectWithData:fabric options:0 error:nil];
     requireAltac([fabricProfile[@"id"] isEqual:version] && [fabricProfile[@"inheritsFrom"] isEqual:manifest[@"minecraft"]], @"Wrong Fabric profile");
     NSString *root = [@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
-    NSString *game = altacPath(root, @"altac-events/present-panic");
+    NSString *game = altacPath(root, @"altac-events/tres-cerditos");
     NSArray *files = manifest[@"files"];
     requireAltac([files isKindOfClass:NSArray.class] && files.count <= 10000, @"Invalid event files");
     NSMutableSet *names = NSMutableSet.set;
@@ -70,11 +70,11 @@ void installAltacBundledEvent(void) {
         altacWrite(entry[@"bytes"], entry[@"path"]);
     }
     altacWrite(fabric, altacPath(root, [NSString stringWithFormat:@"versions/%@/%@.json", version, version]));
-    NSString *name = @"Present Panic BETA TEST";
+    NSString *name = @"Los 3 Cerditos";
     NSMutableDictionary *profile = [PLProfiles.current.profiles[name] mutableCopy] ?: NSMutableDictionary.dictionary;
     profile[@"name"] = name;
     profile[@"lastVersionId"] = version;
-    profile[@"gameDir"] = @"./altac-events/present-panic";
+    profile[@"gameDir"] = @"./altac-events/tres-cerditos";
     profile[@"javaVersion"] = @"21";
     PLProfiles.current.profiles[name] = profile;
     PLProfiles.current.selectedProfileName = name;

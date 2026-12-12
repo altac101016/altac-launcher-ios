@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "id": "tres-cerditos",
+ "name": "Los 3 Cerditos",
+ "version": "1.0.4",
+ "description": "Teams build the straw, wood and brick houses piece by piece while the wolf huffs and puffs. / Los equipos construyen las casas de paja, madera y ladrillo pieza a pieza mientras el lobo sopla y sopla.",
+ "minecraft": "1.21.1",
+ "loader": {
+  "type": "fabric",
+  "version": "0.19.3"
+ },
+ "memory": 4,
+ "server": "",
+ "files": [
+  {
+   "path": "mods/fabric-api-0.116.17+1.21.1.jar",
+   "size": 2452735,
+   "sha256": "79ac44b40780acbd884b34c50be1e39af682847e5f5cb3b1fddeeaa768dce800",
+   "mode": "managed"
+  },
+  {
+   "path": "mods/ferritecore-7.0.3-fabric.jar",
+   "size": 123450,
+   "sha256": "98c3ab1d5aab8f14b5d082d3f1a467727fd335f02d124555c94339761c4c18f2",
+   "mode": "managed"
+  },
+  {
+   "path": "mods/lithium-fabric-0.15.4+mc1.21.1.jar",
+   "size": 797454,
+   "sha256": "92329d98c57f5a22091a0adb509fdb1d60113a5602c708b799b13134bad13baa",
+   "mode": "managed"
+  },
+  {
+   "path": "mods/tres-cerditos-fabric-1.21.1-1.0.4.jar",
+   "size": 15561129,
+   "sha256": "bf0ac883d484a73e2fc9e28fdae72aa9fd7b934a36adb03d89646f1b59f531d4",
+   "mode": "managed"
+  }
+ ]
+}

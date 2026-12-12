@@ -1,6 +1,6 @@
 # Altac Launcher for iPhone / iPad (beta)
 
-The Altac Launcher for iOS: Minecraft Java 1.21.1 with Fabric and the Altac events (Present Panic), with guest accounts.
+The Altac Launcher for iOS: Minecraft Java 1.21.1 with Fabric and the Altac events (The 3 Little Pigs), with guest accounts.
 Download: the **latest** release of this repository. Install `Altac-Launcher-iOS.ipa` with SideStore or AltStore and enable JIT to play, or `Altac-Launcher-iOS-trollstore.tipa` with TrollStore.
 Website: https://altac-launcher.literate-fenugreek.workers.dev
 
