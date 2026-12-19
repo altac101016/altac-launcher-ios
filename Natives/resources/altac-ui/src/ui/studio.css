@@ -304,3 +304,18 @@ html{scroll-behavior:smooth}
 .ps-card{backdrop-filter:blur(12px)!important}
 #events-view .hero .arena-art{backdrop-filter:none!important;background:#000c!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ps-bg>b.on,.ps-ghost,#events-view .hero.ps-swap .hero-content>*,#events-view .hero.ps-swap .arena-art{animation:none!important}}
+
+/* ---- the trailer behind the home page (studio.js): over the background, under the page ---- */
+.ps-trailer{position:fixed;inset:0;z-index:0;pointer-events:none;background:#000;opacity:0;transition:opacity .8s ease}
+.ps-trailer>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ps-trailer::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#000c 0%,#0007 34%,#0000 66%),linear-gradient(0deg,#000a 0%,#0000 45%),linear-gradient(180deg,#0009 0%,#0000 26%);transition:opacity .9s ease}
+html.trailer-on .ps-trailer{opacity:1;transition-duration:1.4s}
+html.trailer-still .ps-trailer::after{opacity:0}
+#events-view .hero.has-trailer .arena-art{display:none!important}
+body>aside,.topbar,#events-view>*{transition:opacity .7s ease}
+html.trailer-still body>aside,html.trailer-still .topbar,html.trailer-still #events-view>*{opacity:0!important;transition-duration:1.2s}
+html.trailer-still body{cursor:none}
+.ps-trailer-sound{position:fixed;right:26px;bottom:22px;z-index:30;width:42px;height:42px;border-radius:50%;border:1px solid #ffffff38;background:#000a;color:#fff;font-size:16px;cursor:pointer;transition:opacity .6s ease}
+.ps-trailer-sound:hover{background:#000d;border-color:#ffffff70}
+.ps-trailer-sound[hidden]{display:none}
+html.trailer-still .ps-trailer-sound{opacity:0}

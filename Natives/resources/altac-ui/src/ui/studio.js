@@ -1,7 +1,7 @@
 // Altac / Studio: the launcher's motion and its PS5-style home (styles in studio.css).
 // Home: a row of event tiles; choosing one fills the screen with its art and shows its title, description, Play and a
 // preview panel. Optional per-event extras, found by the event's id:
-//   assets/trailers/<id>.mp4      a trailer, played muted in the preview panel (unmute with its button)
+//   assets/trailers/<id>.mp4      a trailer: fades in over the background after 3 seconds (it replaces the preview panel)
 //   assets/backgrounds/<id>.jpg   a full-screen background, in place of the event's artwork
 (()=>{
  const root=document.documentElement;
@@ -37,7 +37,7 @@
   if(event?.minecraft)rows.push([w('minecraft'),event.minecraft]);
   if(event?.loader?.type)rows.push([w('loader'),event.loader.type[0].toUpperCase()+event.loader.type.slice(1)+(event.loader.version?' '+event.loader.version:'')]);
   if(event?.memory)rows.push([w('memory'),event.memory+' GB']);
-  if(event&&!event.comingSoon)rows.push([w('play'),event.server||event.id==='tres-cerditos'?w('server'):w('solo')]);
+  if(event&&!event.comingSoon)rows.push([w('play'),event.server||event.id==='slime-out'?w('server'):w('solo')]);
   const card=(title,body)=>{const c=document.createElement('section');c.className='ps-card';const h=document.createElement('h4');h.textContent=title;c.append(h,body);return c;};
   const p=document.createElement('p');p.textContent=about;
   const dl=document.createElement('dl');for(const [k,v] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;dl.append(dt,dd);}
@@ -93,7 +93,47 @@
    }
   });
 
-  // whenever the chosen event changes: background, preview panel, tile highlight
+  // the trailer, like on a PS5: the event's background shows first, and after three calm seconds its trailer fades in over
+  // the whole window, with sound. It plays once, then the background returns. Leave the mouse still and the page steps aside.
+  const film=document.createElement('div');film.className='ps-trailer';film.setAttribute('aria-hidden','true');bg.after(film);
+  const sound=document.createElement('button');sound.type='button';sound.className='ps-trailer-sound';sound.hidden=true;document.body.append(sound);
+  const WAIT=3000,STEP=50,SWELL=3000,VOLUME=.7;   // the sound swells in slowly, over SWELL ms
+  let reel=null,reelUrl=null,calm=0,still=0,swell=0,focused=true,quiet=localStorage.getItem('altac-trailer-muted')==='1';
+  const soundLabel=()=>{sound.textContent=quiet?'🔇':'🔊';sound.title=language==='es'?(quiet?'Activar sonido':'Silenciar'):(quiet?'Turn sound on':'Mute');sound.setAttribute('aria-label',sound.title);};
+  sound.onclick=()=>{quiet=!quiet;localStorage.setItem('altac-trailer-muted',quiet?'1':'0');if(reel)reel.muted=quiet;soundLabel();};
+  function endTrailer(){
+   root.classList.remove('trailer-on','trailer-still');sound.hidden=true;
+   const old=reel;reel=null;if(!old)return;
+   const from=old.volume,start=performance.now();
+   const fade=setInterval(()=>{const k=Math.min(1,(performance.now()-start)/700);old.volume=from*(1-k);if(k===1){clearInterval(fade);old.pause();old.removeAttribute('src');old.load();old.remove();}},40);
+  }
+  function setTrailer(url){endTrailer();reelUrl=url;calm=0;}   // also with Windows animations off: many players have that, and a trailer is content, not decoration
+  function startTrailer(){
+   const video=document.createElement('video');video.src=reelUrl;video.playsInline=true;video.volume=0;video.muted=quiet;swell=0;reelUrl=null;reel=video;film.append(video);
+   video.addEventListener('ended',()=>{if(reel===video)endTrailer();},{once:true});
+   video.addEventListener('error',()=>{if(reel===video)endTrailer();},{once:true});
+   video.addEventListener('playing',()=>{if(reel!==video)return;still=0;root.classList.add('trailer-on');soundLabel();sound.hidden=false;},{once:true});
+   video.play().catch(()=>{});
+  }
+  // it only runs while the home page is really being looked at: not under the intro, a dialog, a download or another window
+  const watched=()=>root.classList.contains('on-home')&&!root.classList.contains('intro-active')&&focused&&!document.hidden&&!document.querySelector('dialog[open]')&&!(typeof working!=='undefined'&&working)&&window.scrollY<120;
+  setInterval(()=>{
+   const ok=watched();
+   if(!reel){calm=ok&&reelUrl?calm+STEP:0;if(calm>=WAIT)startTrailer();return;}
+   if(!ok){if(!reel.paused)reel.pause();reel.volume=0;swell=0;root.classList.remove('trailer-on','trailer-still');sound.hidden=true;return;}
+   if(reel.paused&&!reel.ended)reel.play().catch(()=>{});
+   if(reel.currentTime>0&&!root.classList.contains('trailer-on')){root.classList.add('trailer-on');sound.hidden=false;still=0;}
+   if(!reel.paused&&reel.currentTime>0)swell=Math.min(1,swell+STEP/SWELL);
+   reel.volume=VOLUME*swell*swell;
+   still+=STEP;root.classList.toggle('trailer-still',still>=2500&&root.classList.contains('trailer-on'));
+  },STEP);
+  const awake=()=>{still=0;root.classList.remove('trailer-still');};
+  // (the browser also sends mousemove when the page changes under a resting mouse: only a real move counts)
+  let mouseAt='';window.addEventListener('mousemove',e=>{const at=e.screenX+','+e.screenY;if(at!==mouseAt){mouseAt=at;awake();}},{passive:true});
+  for(const type of ['mousedown','keydown','wheel'])window.addEventListener(type,awake,{passive:true});
+  window.addEventListener('blur',()=>{focused=false;});window.addEventListener('focus',()=>{focused=true;});
+
+  // whenever the chosen event changes: background, trailer, preview panel, tile highlight
   let shown=null,pending=0;
   let shownLang=null;
   async function stage(){
@@ -110,11 +150,15 @@
    if(id!==shown){
     if(shown!==null)tick();
     shown=id;info(event,hero);
+    const film=id;
+    setTrailer(null);const trailer='../../assets/trailers/'+film+'.mp4';
+    const filmed=Boolean(id)&&await probe(trailer,'video');if(shown!==id)return;
+    hero.classList.toggle('has-trailer',filmed);if(filmed)setTrailer(trailer);
     hero.classList.remove('ps-swap');void hero.offsetWidth;hero.classList.add('ps-swap');
     // the background: a bundled one if there is, else Altac SMP's cabin, else the event's own art (softened if it's
     // a logo-style preview rather than a picture)
     let src=null,soft=false;
-    const own='../../assets/backgrounds/'+id+'.jpg';
+    const own='../../assets/backgrounds/'+film+'.jpg';
     if(id&&await probe(own,'image'))src=own;
     else if(id==='altac-smp')src='../../assets/altac-smp-cabin.png';
     else if(event?.thumbnailPreview)src=event.thumbnailPreview;
@@ -124,17 +168,10 @@
     next.style.setProperty('--img',src?'url("'+src.replace(/"/g,'%22')+'")':'none');
     next.classList.toggle('soft',soft);next.classList.add('on');prev.classList.remove('on');
    }
-   // the preview panel: the event's trailer if one is bundled, else its art
+   // the preview panel: the event's art
    if(art&&!art.dataset.staged){
     art.dataset.staged='1';
     art.dataset.label=pic&&/\.gif($|\?)/i.test(pic.src)?'Preview':'';
-    const trailer='../../assets/trailers/'+id+'.mp4';
-    if(id&&await probe(trailer,'video')&&art.isConnected&&hero.dataset.eventId===id){
-     const video=document.createElement('video');video.src=trailer;video.muted=true;video.loop=true;video.autoplay=true;video.playsInline=true;
-     const sound=document.createElement('button');sound.type='button';sound.className='ps-sound';sound.textContent='🔇';sound.title='Sound';
-     sound.onclick=()=>{video.muted=!video.muted;sound.textContent=video.muted?'🔇':'🔊';};
-     art.replaceChildren(video,sound);art.dataset.label='Trailer';video.play().catch(()=>{});
-    }
    }
   }
   const restage=()=>{if(!pending)pending=requestAnimationFrame(stage);};

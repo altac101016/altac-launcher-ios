@@ -33,11 +33,11 @@ static void altacWrite(NSData *bytes, NSString *path) {
 void installAltacBundledEvent(void) {
     // The playable event bundled in the app (same files as the Android launcher). Fabric 0.19.5 for Minecraft 1.21.1.
     NSString *events = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"altac-events"];
-    NSString *assets = [events stringByAppendingPathComponent:@"tres-cerditos"];
+    NSString *assets = [events stringByAppendingPathComponent:@"slime-out"];
     NSData *manifestBytes = [NSData dataWithContentsOfFile:[assets stringByAppendingPathComponent:@"event.json"]];
     requireAltac(manifestBytes.length > 0 && manifestBytes.length <= 2097152, @"Missing event metadata");
     NSDictionary *manifest = [NSJSONSerialization JSONObjectWithData:manifestBytes options:0 error:nil];
-    requireAltac([manifest[@"schema"] intValue] == 1 && [manifest[@"id"] isEqual:@"tres-cerditos"], @"Invalid bundled event");
+    requireAltac([manifest[@"schema"] intValue] == 1 && [manifest[@"id"] isEqual:@"slime-out"], @"Invalid bundled event");
     NSString *version = @"fabric-loader-0.19.5-1.21.1";
     NSCharacterSet *invalid = [[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"] invertedSet];
     requireAltac(version.length > 0 && [version rangeOfCharacterFromSet:invalid].location == NSNotFound, @"Invalid Fabric version");
@@ -46,7 +46,7 @@ void installAltacBundledEvent(void) {
     NSDictionary *fabricProfile = [NSJSONSerialization JSONObjectWithData:fabric options:0 error:nil];
     requireAltac([fabricProfile[@"id"] isEqual:version] && [fabricProfile[@"inheritsFrom"] isEqual:manifest[@"minecraft"]], @"Wrong Fabric profile");
     NSString *root = [@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
-    NSString *game = altacPath(root, @"altac-events/tres-cerditos");
+    NSString *game = altacPath(root, @"altac-events/slime-out");
     NSArray *files = manifest[@"files"];
     requireAltac([files isKindOfClass:NSArray.class] && files.count <= 10000, @"Invalid event files");
     NSMutableSet *names = NSMutableSet.set;
@@ -65,17 +65,33 @@ void installAltacBundledEvent(void) {
         requireAltac(bytes != nil && bytes.length == size && [altacHash(bytes) isEqual:file[@"sha256"]], @"Event checksum failed");
         [verified addObject:@{@"file":file, @"path":target, @"bytes":bytes}];
     }
+    // Touch buttons made for this event. Once: whoever moves the buttons keeps their own.
+    NSString *layout = manifest[@"controls"][@"name"];
+    if (layout) {
+        requireAltac([layout isKindOfClass:NSString.class] && [layout rangeOfCharacterFromSet:invalid].location == NSNotFound && [layout hasSuffix:@".json"], @"Invalid controls");
+        NSData *buttons = [NSData dataWithContentsOfFile:[assets stringByAppendingPathComponent:@"controls.json"]];
+        requireAltac(buttons.length > 0 && buttons.length <= 1048576 && [altacHash(buttons) isEqual:manifest[@"controls"][@"sha256"]], @"Controls checksum failed");
+        NSString *file = [NSString stringWithFormat:@"%s/controlmap/%@", getenv("AME_HOME"), layout];
+        if (![NSFileManager.defaultManager fileExistsAtPath:file]) altacWrite(buttons, file);
+    }
+    // An update brings the new version of our own mod: the older one has to go, the game would not start with both.
+    NSString *mods = [game stringByAppendingPathComponent:@"mods"];
+    for (NSString *mod in [NSFileManager.defaultManager contentsOfDirectoryAtPath:mods error:nil]) {
+        if (![mod hasPrefix:@"slime-out-fabric-"] || ![mod hasSuffix:@".jar"] || [names containsObject:[@"mods/" stringByAppendingString:mod.lowercaseString]]) continue;
+        requireAltac([NSFileManager.defaultManager removeItemAtPath:[mods stringByAppendingPathComponent:mod] error:nil], @"Cannot remove an old mod");
+    }
     for (NSDictionary *entry in verified) {
         if ([entry[@"file"][@"mode"] isEqual:@"once"] && [NSFileManager.defaultManager fileExistsAtPath:entry[@"path"]]) continue;
         altacWrite(entry[@"bytes"], entry[@"path"]);
     }
     altacWrite(fabric, altacPath(root, [NSString stringWithFormat:@"versions/%@/%@.json", version, version]));
-    NSString *name = @"Los 3 Cerditos";
+    NSString *name = @"Slime Out";
     NSMutableDictionary *profile = [PLProfiles.current.profiles[name] mutableCopy] ?: NSMutableDictionary.dictionary;
     profile[@"name"] = name;
     profile[@"lastVersionId"] = version;
-    profile[@"gameDir"] = @"./altac-events/tres-cerditos";
+    profile[@"gameDir"] = @"./altac-events/slime-out";
     profile[@"javaVersion"] = @"21";
+    if (layout && !profile[@"defaultTouchCtrl"]) profile[@"defaultTouchCtrl"] = layout;
     PLProfiles.current.profiles[name] = profile;
     PLProfiles.current.selectedProfileName = name;
     [PLProfiles.current save];

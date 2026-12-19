@@ -87,9 +87,8 @@ Object.assign(phrases, {
   beta_title:['Extremo 3 BETATEST','Extremo 3 BETATEST'],
   beta_description:['Try the latest version of Extremo 3: creatures, missions, and a playable dragon.','Prueba la versi\u00f3n m\u00e1s reciente de Extremo 3: criaturas, misiones y un drag\u00f3n jugable.']
 });
-const eventTitle = event => event.id === 'tres-cerditos' ? (language==='es'?'Los 3 Cerditos':'The 3 Little Pigs') : event.id === 'extremo3-betatest' && !event.edited ? t('beta_title') : event.name;
-const cerditosDescription = () => language==='es'?'Los equipos construyen las casas de paja, madera y ladrillo pieza a pieza mientras el lobo sopla y sopla.':'Teams build the straw, wood and brick houses piece by piece while the wolf huffs and puffs.';
-const eventDescription = event => event.id === 'tres-cerditos' ? cerditosDescription() : event.id === 'altac-smp' && !event.edited ? (language==='es'?'Tu instancia principal de supervivencia, con el estilo de la cabaña, shaders y mods de rendimiento.':'Your main survival instance, with the cabin theme, shaders and performance mods.') : event.id === 'extremo3-betatest' && !event.edited ? t('beta_description') : event.description || t('ready');
+const eventTitle = event => event.id === 'extremo3-betatest' && !event.edited ? t('beta_title') : event.name;
+const eventDescription = event => event.id === 'slime-out' && !event.edited ? (language==='es'?'Agarra un bate, lanza el objetivo lo más lejos que puedas, gana monedas y compra bates más locos. Pelea en El último bate en pie y gana 1.000.000 de monedas. Todos juegan juntos en un servidor.':'Grab a bat, launch the target as far as you can, earn coins and buy crazier bats. Fight in Last Bat Standing and win 1,000,000 coins. Everybody plays together on one server.') : event.id === 'altac-smp' && !event.edited ? (language==='es'?'Tu instancia principal de supervivencia, con el estilo de la cabaña, shaders y mods de rendimiento.':'Your main survival instance, with the cabin theme, shaders and performance mods.') : event.id === 'extremo3-betatest' && !event.edited ? t('beta_description') : event.description || t('ready');
 const soonText = event => t(event?.soonLabel ? 'soon' : 'coming_soon');
 const isDiscontinued = event => !event?.comingSoon && (event?.id === "squid-craft" || event?.discontinued === true);
 function showInstanceDetails(event){
@@ -151,12 +150,13 @@ Object.assign(phrases,{
   coming_soon_description:['A new event by Altac101016. Get ready for Extremo 3.','Un nuevo evento de Altac101016. Prepárate para Extremo 3.'],
   coming_soon_locked:['This event is not available to play yet.','Este evento todavía no está disponible para jugar.']
 });
+const upcomingDescription = event => event.description||t('coming_soon_description');
 function upcomingCard(event){
   const node=document.createElement('article');node.className='event-card upcoming-card';node.dataset.upcoming=event.key;if(event.id)node.dataset.eventId=event.id;
   node.innerHTML='<div class="card-art"><img class="upcoming-preview"><span class="pill"></span></div><div class="card-body"><h3></h3><p></p><div class="card-bottom"><span></span><button class="button primary" data-unavailable="true" disabled></button></div></div>';
   const image=node.querySelector('img');image.src=event.preview;image.alt=eventTitle(event);image.loading='lazy';
   node.querySelector('.pill').textContent=soonText(event);node.querySelector('h3').textContent=eventTitle(event);
-  node.querySelector('p').textContent=(event.id==='tres-cerditos'?cerditosDescription():event.description)||t('coming_soon_description');node.querySelector('.card-bottom>span').textContent='Altac101016';
+  node.querySelector('p').textContent=upcomingDescription(event);node.querySelector('.card-bottom>span').textContent='Altac101016';
   node.querySelector('h3').onclick=()=>{selected=event.key;renderFeatured(event);};
   const button=node.querySelector('button');button.textContent=soonText(event);button.title=t('coming_soon_locked');window.altEventsUI?.decorateUpcoming(node,event);return node;
 }
@@ -170,7 +170,7 @@ function renderFeatured(event) {
     hero.innerHTML='<div class="hero-content"><span class="pill"></span><h2></h2><p></p><div class="hero-meta">ALTAC101016</div><div class="hero-actions"><button class="button primary" data-unavailable="true" disabled></button></div></div><div class="arena-art upcoming-hero-art"><img class="upcoming-preview"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><img class="hero-logo" src="../../assets/altac-logo.png" alt="Altac"><span class="creator-caption">EXTREMO 3</span></div>';
     hero.querySelector('.pill').textContent=soonText(event);
     hero.querySelector('h2').textContent=eventTitle(event);
-    hero.querySelector('p').textContent=(event.id==='tres-cerditos'?cerditosDescription():event.description)||t('coming_soon_description');
+    hero.querySelector('p').textContent=upcomingDescription(event);
     hero.querySelector('button').textContent=soonText(event);
     hero.querySelector('button').title=t('coming_soon_locked');
     hero.querySelector('.creator-caption').textContent=eventTitle(event);

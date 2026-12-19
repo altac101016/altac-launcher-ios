@@ -1,0 +1,15 @@
+version:3955
+onboardAccessibility:false
+skipMultiplayerWarning:true
+joinedFirstServer:true
+tutorialStep:none
+renderDistance:7
+simulationDistance:5
+graphicsMode:0
+entityShadows:false
+biomeBlendRadius:0
+maxFps:60
+enableVsync:false
+mipmapLevels:2
+renderClouds:"false"
+ao:true
