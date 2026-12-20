@@ -207,6 +207,12 @@ static void *AltacProgressContext = &AltacProgressContext;
     if (!saved) return @"Could not save the guest account. / No se pudo guardar la cuenta de invitado.";
     setPrefObject(@"internal.selected_account", user);
 
+    // Voice chat: on once by itself (iOS asks for the microphone at the first word). The switch in the settings stays the player's.
+    if ([key isEqualToString:@"slime-out"] && ![NSUserDefaults.standardUserDefaults boolForKey:@"AltacVoiceChat"]) {
+        [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"AltacVoiceChat"];
+        setPrefBool(@"video.allow_microphone", YES);
+    }
+
     // Memory from the launcher settings (GB, 0 = automatic), never more than 60% of the phone's RAM.
     if (memory > 0) {
         int cap = (int)(NSProcessInfo.processInfo.physicalMemory / 1048576 * 0.6);
