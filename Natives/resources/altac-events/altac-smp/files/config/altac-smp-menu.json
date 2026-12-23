@@ -1,0 +1,28 @@
+{
+  "serverAddress": "altacsmp.seedloaf.gg",
+  "statusUrl": "",
+  "backgroundVersion": 4,
+  "dayThemes": {
+    "1": {
+      "frames": "cabin",
+      "frameCount": 360,
+      "frameMillis": 33,
+      "overlay": 0,
+      "accent": -10102291
+    },
+    "8": {
+      "frames": "cabin",
+      "frameCount": 360,
+      "frameMillis": 33,
+      "overlay": 807471928,
+      "accent": -3233025
+    },
+    "15": {
+      "frames": "cabin",
+      "frameCount": 360,
+      "frameMillis": 33,
+      "overlay": 942802966,
+      "accent": -24421
+    }
+  }
+}

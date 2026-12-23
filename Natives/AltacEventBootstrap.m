@@ -30,14 +30,37 @@ static void altacWrite(NSData *bytes, NSString *path) {
     requireAltac(made, error.localizedDescription ?: @"Cannot create event directory");
     requireAltac([bytes writeToFile:path options:NSDataWritingAtomic error:&error], error.localizedDescription ?: @"Cannot write event file");
 }
-void installAltacBundledEvent(void) {
-    // The playable event bundled in the app (same files as the Android launcher). Fabric 0.19.5 for Minecraft 1.21.1.
+static void removeRetiredEvents(void) {
+    @try {
+        NSString *root = [@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
+        NSFileManager *files = NSFileManager.defaultManager;
+        for (NSString *eventId in @[@"slime-out", @"extremo3"]) {
+            NSString *folder = [[root stringByAppendingPathComponent:@"altac-events"] stringByAppendingPathComponent:eventId];
+            NSDictionary *attributes = [files attributesOfItemAtPath:folder error:nil];
+            if (attributes && ![attributes[NSFileType] isEqual:NSFileTypeSymbolicLink]) [files removeItemAtPath:folder error:nil];
+        }
+        NSMutableDictionary *profiles = PLProfiles.current.profiles;
+        if (profiles[@"Slime Out"]) {
+            [profiles removeObjectForKey:@"Slime Out"];
+            if ([PLProfiles.current.selectedProfileName isEqualToString:@"Slime Out"] || !profiles[PLProfiles.current.selectedProfileName]) {
+                NSString *other = profiles.allKeys.firstObject;
+                if (other) PLProfiles.current.selectedProfileName = other;
+            }
+            [PLProfiles.current save];
+        }
+    } @catch (NSException *error) {
+        NSLog(@"[Altac] Could not remove retired events: %@", error.reason);
+    }
+}
+
+static void installAltacSmp(void) {
+    // Altac SMP, bundled in the app (same files as the Android launcher). Fabric 0.19.5 for Minecraft 1.21.1.
     NSString *events = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"altac-events"];
-    NSString *assets = [events stringByAppendingPathComponent:@"slime-out"];
+    NSString *assets = [events stringByAppendingPathComponent:@"altac-smp"];
     NSData *manifestBytes = [NSData dataWithContentsOfFile:[assets stringByAppendingPathComponent:@"event.json"]];
     requireAltac(manifestBytes.length > 0 && manifestBytes.length <= 2097152, @"Missing event metadata");
     NSDictionary *manifest = [NSJSONSerialization JSONObjectWithData:manifestBytes options:0 error:nil];
-    requireAltac([manifest[@"schema"] intValue] == 1 && [manifest[@"id"] isEqual:@"slime-out"], @"Invalid bundled event");
+    requireAltac([manifest[@"schema"] intValue] == 1 && [manifest[@"id"] isEqual:@"altac-smp"], @"Invalid bundled event");
     NSString *version = @"fabric-loader-0.19.5-1.21.1";
     NSCharacterSet *invalid = [[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"] invertedSet];
     requireAltac(version.length > 0 && [version rangeOfCharacterFromSet:invalid].location == NSNotFound, @"Invalid Fabric version");
@@ -46,7 +69,7 @@ void installAltacBundledEvent(void) {
     NSDictionary *fabricProfile = [NSJSONSerialization JSONObjectWithData:fabric options:0 error:nil];
     requireAltac([fabricProfile[@"id"] isEqual:version] && [fabricProfile[@"inheritsFrom"] isEqual:manifest[@"minecraft"]], @"Wrong Fabric profile");
     NSString *root = [@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
-    NSString *game = altacPath(root, @"altac-events/slime-out");
+    NSString *game = altacPath(root, @"altac-events/altac-smp");
     NSArray *files = manifest[@"files"];
     requireAltac([files isKindOfClass:NSArray.class] && files.count <= 10000, @"Invalid event files");
     NSMutableSet *names = NSMutableSet.set;
@@ -77,7 +100,7 @@ void installAltacBundledEvent(void) {
     // An update brings the new version of our own mod: the older one has to go, the game would not start with both.
     NSString *mods = [game stringByAppendingPathComponent:@"mods"];
     for (NSString *mod in [NSFileManager.defaultManager contentsOfDirectoryAtPath:mods error:nil]) {
-        if (![mod hasPrefix:@"slime-out-fabric-"] || ![mod hasSuffix:@".jar"] || [names containsObject:[@"mods/" stringByAppendingString:mod.lowercaseString]]) continue;
+        if (![mod hasPrefix:@"altac-smp-menu-"] || ![mod hasSuffix:@".jar"] || [names containsObject:[@"mods/" stringByAppendingString:mod.lowercaseString]]) continue;
         requireAltac([NSFileManager.defaultManager removeItemAtPath:[mods stringByAppendingPathComponent:mod] error:nil], @"Cannot remove an old mod");
     }
     for (NSDictionary *entry in verified) {
@@ -85,14 +108,19 @@ void installAltacBundledEvent(void) {
         altacWrite(entry[@"bytes"], entry[@"path"]);
     }
     altacWrite(fabric, altacPath(root, [NSString stringWithFormat:@"versions/%@/%@.json", version, version]));
-    NSString *name = @"Slime Out";
+    NSString *name = @"Altac SMP";
     NSMutableDictionary *profile = [PLProfiles.current.profiles[name] mutableCopy] ?: NSMutableDictionary.dictionary;
     profile[@"name"] = name;
     profile[@"lastVersionId"] = version;
-    profile[@"gameDir"] = @"./altac-events/slime-out";
+    profile[@"gameDir"] = @"./altac-events/altac-smp";
     profile[@"javaVersion"] = @"21";
     if (layout && !profile[@"defaultTouchCtrl"]) profile[@"defaultTouchCtrl"] = layout;
     PLProfiles.current.profiles[name] = profile;
     PLProfiles.current.selectedProfileName = name;
     [PLProfiles.current save];
+}
+
+void installAltacBundledEvent(void) {
+    removeRetiredEvents();
+    installAltacSmp();
 }

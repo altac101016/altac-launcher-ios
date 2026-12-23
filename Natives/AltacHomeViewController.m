@@ -18,7 +18,7 @@ extern NSMutableArray<NSDictionary *> *remoteVersionList;
 
 static NSString *const AltacScheme = @"altac";
 static NSString *const AltacSite = @"https://altac-launcher.literate-fenugreek.workers.dev";
-static NSString *const AltacPlayable = @"slime-out";
+static NSString *const AltacPlayable = @"altac-smp";   // Altac SMP is the event on iPhone since 2026-12-23
 static NSString *const AltacVersionId = @"fabric-loader-0.19.5-1.21.1";
 static void *AltacProgressContext = &AltacProgressContext;
 
@@ -208,7 +208,7 @@ static void *AltacProgressContext = &AltacProgressContext;
     setPrefObject(@"internal.selected_account", user);
 
     // Voice chat: on once by itself (iOS asks for the microphone at the first word). The switch in the settings stays the player's.
-    if ([key isEqualToString:@"slime-out"] && ![NSUserDefaults.standardUserDefaults boolForKey:@"AltacVoiceChat"]) {
+    if (([key isEqualToString:@"slime-out"] || [key isEqualToString:@"altac-smp"]) && ![NSUserDefaults.standardUserDefaults boolForKey:@"AltacVoiceChat"]) {
         [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"AltacVoiceChat"];
         setPrefBool(@"video.allow_microphone", YES);
     }
@@ -375,7 +375,7 @@ static void *AltacProgressContext = &AltacProgressContext;
     if (![key isEqualToString:AltacPlayable]) return @"This event has no files on iPhone yet. / Este evento aún no tiene archivos en iPhone.";
     NSString *problem = [self prepareEvent:key];
     if (problem) return problem;
-    NSString *folder = [[@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath] stringByAppendingPathComponent:@"altac-events/slime-out"];
+    NSString *folder = [[@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath] stringByAppendingPathComponent:@"altac-events/altac-smp"];
     NSString *encoded = [folder stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLPathAllowedCharacterSet];
     NSURL *files = [NSURL URLWithString:[@"shareddocuments://" stringByAppendingString:encoded]];
     [UIApplication.sharedApplication openURL:files options:@{} completionHandler:^(BOOL opened) {
