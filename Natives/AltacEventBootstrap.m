@@ -34,15 +34,16 @@ static void removeRetiredEvents(void) {
     @try {
         NSString *root = [@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
         NSFileManager *files = NSFileManager.defaultManager;
-        for (NSString *eventId in @[@"slime-out", @"extremo3"]) {
+        for (NSString *eventId in @[@"altac-smp", @"slime-out", @"extremo3"]) {
             NSString *folder = [[root stringByAppendingPathComponent:@"altac-events"] stringByAppendingPathComponent:eventId];
             NSDictionary *attributes = [files attributesOfItemAtPath:folder error:nil];
             if (attributes && ![attributes[NSFileType] isEqual:NSFileTypeSymbolicLink]) [files removeItemAtPath:folder error:nil];
         }
         NSMutableDictionary *profiles = PLProfiles.current.profiles;
-        if (profiles[@"Slime Out"]) {
-            [profiles removeObjectForKey:@"Slime Out"];
-            if ([PLProfiles.current.selectedProfileName isEqualToString:@"Slime Out"] || !profiles[PLProfiles.current.selectedProfileName]) {
+        for (NSString *old in @[@"Slime Out", @"Altac SMP"]) {
+            if (!profiles[old]) continue;
+            [profiles removeObjectForKey:old];
+            if ([PLProfiles.current.selectedProfileName isEqualToString:old] || !profiles[PLProfiles.current.selectedProfileName]) {
                 NSString *other = profiles.allKeys.firstObject;
                 if (other) PLProfiles.current.selectedProfileName = other;
             }
@@ -53,14 +54,14 @@ static void removeRetiredEvents(void) {
     }
 }
 
-static void installAltacSmp(void) {
-    // Altac SMP, bundled in the app (same files as the Android launcher). Fabric 0.19.5 for Minecraft 1.21.1.
+static void installHideAndSeek(void) {
+    // Hide and Seek, bundled in the app (same files as the Android launcher). Fabric 0.19.5 for Minecraft 1.21.1.
     NSString *events = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"altac-events"];
-    NSString *assets = [events stringByAppendingPathComponent:@"altac-smp"];
+    NSString *assets = [events stringByAppendingPathComponent:@"hide-and-seek-betatest"];
     NSData *manifestBytes = [NSData dataWithContentsOfFile:[assets stringByAppendingPathComponent:@"event.json"]];
     requireAltac(manifestBytes.length > 0 && manifestBytes.length <= 2097152, @"Missing event metadata");
     NSDictionary *manifest = [NSJSONSerialization JSONObjectWithData:manifestBytes options:0 error:nil];
-    requireAltac([manifest[@"schema"] intValue] == 1 && [manifest[@"id"] isEqual:@"altac-smp"], @"Invalid bundled event");
+    requireAltac([manifest[@"schema"] intValue] == 1 && [manifest[@"id"] isEqual:@"hide-and-seek-betatest"], @"Invalid bundled event");
     NSString *version = @"fabric-loader-0.19.5-1.21.1";
     NSCharacterSet *invalid = [[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"] invertedSet];
     requireAltac(version.length > 0 && [version rangeOfCharacterFromSet:invalid].location == NSNotFound, @"Invalid Fabric version");
@@ -69,7 +70,7 @@ static void installAltacSmp(void) {
     NSDictionary *fabricProfile = [NSJSONSerialization JSONObjectWithData:fabric options:0 error:nil];
     requireAltac([fabricProfile[@"id"] isEqual:version] && [fabricProfile[@"inheritsFrom"] isEqual:manifest[@"minecraft"]], @"Wrong Fabric profile");
     NSString *root = [@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
-    NSString *game = altacPath(root, @"altac-events/altac-smp");
+    NSString *game = altacPath(root, @"altac-events/hide-and-seek-betatest");
     NSArray *files = manifest[@"files"];
     requireAltac([files isKindOfClass:NSArray.class] && files.count <= 10000, @"Invalid event files");
     NSMutableSet *names = NSMutableSet.set;
@@ -100,7 +101,7 @@ static void installAltacSmp(void) {
     // An update brings the new version of our own mod: the older one has to go, the game would not start with both.
     NSString *mods = [game stringByAppendingPathComponent:@"mods"];
     for (NSString *mod in [NSFileManager.defaultManager contentsOfDirectoryAtPath:mods error:nil]) {
-        if (![mod hasPrefix:@"altac-smp-menu-"] || ![mod hasSuffix:@".jar"] || [names containsObject:[@"mods/" stringByAppendingString:mod.lowercaseString]]) continue;
+        if (![mod hasPrefix:@"hide-and-seek-"] || ![mod hasSuffix:@".jar"] || [names containsObject:[@"mods/" stringByAppendingString:mod.lowercaseString]]) continue;
         requireAltac([NSFileManager.defaultManager removeItemAtPath:[mods stringByAppendingPathComponent:mod] error:nil], @"Cannot remove an old mod");
     }
     for (NSDictionary *entry in verified) {
@@ -108,11 +109,11 @@ static void installAltacSmp(void) {
         altacWrite(entry[@"bytes"], entry[@"path"]);
     }
     altacWrite(fabric, altacPath(root, [NSString stringWithFormat:@"versions/%@/%@.json", version, version]));
-    NSString *name = @"Altac SMP";
+    NSString *name = @"Hide and Seek";
     NSMutableDictionary *profile = [PLProfiles.current.profiles[name] mutableCopy] ?: NSMutableDictionary.dictionary;
     profile[@"name"] = name;
     profile[@"lastVersionId"] = version;
-    profile[@"gameDir"] = @"./altac-events/altac-smp";
+    profile[@"gameDir"] = @"./altac-events/hide-and-seek-betatest";
     profile[@"javaVersion"] = @"21";
     if (layout && !profile[@"defaultTouchCtrl"]) profile[@"defaultTouchCtrl"] = layout;
     PLProfiles.current.profiles[name] = profile;
@@ -122,5 +123,37 @@ static void installAltacSmp(void) {
 
 void installAltacBundledEvent(void) {
     removeRetiredEvents();
-    installAltacSmp();
+    installHideAndSeek();
+}
+
+// Laid out the way the PC launcher does it (alt-launcher/src/skins.cjs): the game's skin loader shows the skin, and the Altac SMP mod sends it to the server.
+void installAltacSkin(NSString *username, BOOL slim, NSData *png) {
+    NSCharacterSet *invalid = [[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"] invertedSet];
+    requireAltac(username.length >= 3 && username.length <= 16 && [username rangeOfCharacterFromSet:invalid].location == NSNotFound, @"Invalid username");
+    if (png) {
+        const unsigned char head[] = {137, 80, 78, 71, 13, 10, 26, 10};
+        const unsigned char *b = png.bytes;
+        requireAltac(png.length >= 24 && png.length <= 1048576 && memcmp(b, head, 8) == 0, @"The skin is not a PNG");
+        unsigned width = (unsigned)b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19], height = (unsigned)b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23];
+        requireAltac(width == 64 && (height == 64 || height == 32), @"A skin is 64x64 or 64x32");
+    }
+    NSString *entry = @"AltacLauncherGuestSkin";
+    NSString *root = [@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath];
+    NSString *file = altacPath(root, @"altac-events/hide-and-seek-betatest/CustomSkinLoader/CustomSkinLoader.json");
+    NSData *old = [NSData dataWithContentsOfFile:file];
+    id parsed = old ? [NSJSONSerialization JSONObjectWithData:old options:0 error:nil] : nil;
+    NSMutableDictionary *config = [parsed isKindOfClass:NSDictionary.class] ? [parsed mutableCopy]
+        : [@{@"loadlist": @[@{@"name": @"Mojang", @"type": @"MojangAPI"}], @"enableLogStdOut": @YES} mutableCopy];
+    config[@"enableLocalProfileCache"] = @NO;
+    NSMutableArray *list = NSMutableArray.array;
+    if (png) {
+        NSString *revision = [altacHash(png) substringToIndex:16];
+        altacWrite(png, altacPath(root, [NSString stringWithFormat:@"altac-events/hide-and-seek-betatest/CustomSkinLoader/LocalSkin/skins/%@/%@.png", revision, username]));
+        [list addObject:@{@"name": entry, @"type": @"Legacy", @"skin": [NSString stringWithFormat:@"LocalSkin/skins/%@/{USERNAME}.png", revision], @"model": slim ? @"slim" : @"default", @"checkPNG": @NO}];
+    }
+    NSArray *before = [config[@"loadlist"] isKindOfClass:NSArray.class] ? config[@"loadlist"] : @[];
+    for (NSDictionary *row in before)
+        if ([row isKindOfClass:NSDictionary.class] && ![row[@"name"] isEqual:entry]) [list addObject:row];
+    config[@"loadlist"] = list;
+    altacWrite([NSJSONSerialization dataWithJSONObject:config options:NSJSONWritingPrettyPrinted error:nil], file);
 }

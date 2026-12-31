@@ -41,7 +41,81 @@
     return pick(words) + pick(animals) + Math.floor(100 + Math.random() * 900);
   }
 
+  // Skins: kept in the page as a data URL, handed to the app right before the game starts.
+  const PNG = 'data:image/png;base64,';
+  function checkSkin(texture) {
+    if (typeof texture !== 'string' || !texture.startsWith(PNG) || texture.length > 1400000) throw new Error('Choose a PNG skin under 1 MB. / Elige una skin PNG de menos de 1 MB.');
+    let head; try { head = atob(texture.slice(PNG.length, PNG.length + 32)); } catch { head = ''; }
+    const number = at => [0, 1, 2, 3].reduce((sum, i) => sum * 256 + head.charCodeAt(at + i), 0);
+    if (!head.startsWith('\x89PNG\r\n\x1a\n')) throw new Error('That is not a PNG. / Eso no es un PNG.');
+    if (number(16) !== 64 || ![32, 64].includes(number(20))) throw new Error('A skin is 64 × 64 or 64 × 32. / Una skin mide 64 × 64 o 64 × 32.');
+    return texture;
+  }
+  const readable = texture => new Promise((resolve, reject) => {
+    const image = new Image(); image.onload = () => resolve(texture); image.onerror = () => reject(new Error('Broken picture. / Imagen dañada.')); image.src = texture;
+  });
+  function keepSkin(name, skin) {
+    const stored = load();
+    if (stored.guest?.name !== name) return;
+    stored.guest.skin = skin;
+    try { save(stored); } catch { throw new Error('No space to save the skin. / No hay espacio para guardar la skin.'); }
+  }
+  // The skin of the Minecraft account with this name; null when there is no such account. Throws without internet.
+  async function usernameSkin(name) {
+    if (!native?.usernameSkin) return null;
+    const answer = JSON.parse(await later('usernameSkin', name));
+    if (answer.error) throw new Error(answer.error);
+    return answer.found ? { texture: checkSkin(PNG + answer.png), model: answer.model === 'slim' ? 'slim' : 'default', custom: false, updated: Date.now(), stale: false } : null;
+  }
+  // Opens the phone's file picker. Null when the player goes back without choosing.
+  const pickSkin = () => new Promise((resolve, reject) => {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/png'; input.hidden = true;
+    let done = false, timer;
+    const end = (call, value) => { if (done) return; done = true; clearTimeout(timer); removeEventListener('focus', back); document.removeEventListener('visibilitychange', back); input.remove(); call(value); };
+    // Older phones never say that the picker was closed: being back here for a while without a file means that.
+    const back = () => { if (document.hidden) return; clearTimeout(timer); timer = setTimeout(() => { if (!input.files.length) end(resolve, null); }, 2500); };
+    input.addEventListener('cancel', () => end(resolve, null));
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      if (!file) return end(resolve, null);
+      if (file.size > 1024 * 1024) return end(reject, new Error('Skin must be under 1 MB. / La skin debe pesar menos de 1 MB.'));
+      const reader = new FileReader();
+      reader.onload = () => end(resolve, PNG + String(reader.result).split(',')[1]);
+      reader.onerror = () => end(reject, new Error('Could not read that file. / No se pudo leer ese archivo.'));
+      reader.readAsDataURL(file);
+    });
+    addEventListener('focus', back); document.addEventListener('visibilitychange', back);
+    document.body.append(input); input.click();
+  });
+
   const api = {
+    // Same steps as "skin" in the PC launcher (alt-launcher/src/main.cjs).
+    async skin(mode, model, texture) {
+      try {
+        const guest = load().guest;
+        if (!guest) throw new Error('Choose a username first. / Elige primero un nombre.');
+        if (!['default', 'slim'].includes(model)) throw new Error('Invalid skin option.');
+        if (mode === 'preview') {
+          const picked = await pickSkin();
+          return ok(picked ? { ...state(), draftSkin: { texture: await readable(checkSkin(picked)), model } } : state());
+        }
+        if (mode === 'previewReset') return ok({ ...state(), draftSkin: await usernameSkin(guest.name) });
+        if (mode === 'refresh') {
+          if (!guest.skin?.custom) {
+            const skin = await usernameSkin(guest.name);
+            if (!skin) throw new Error('No Minecraft account has this name. Choose a PNG. / Ninguna cuenta tiene este nombre. Elige un PNG.');
+            keepSkin(guest.name, { ...skin, ...(guest.skin?.modelOverride && { model: guest.skin.modelOverride, modelOverride: guest.skin.modelOverride }) });
+          }
+        } else if (mode === 'reset') {
+          keepSkin(guest.name, texture ? { ...(await usernameSkin(guest.name)), model, modelOverride: model } : null);
+        } else if (mode === 'apply') {
+          await readable(checkSkin(texture));
+          const own = guest.skin?.texture === texture && !guest.skin.custom;
+          keepSkin(guest.name, { texture, model, custom: !own, modelOverride: own ? model : undefined, updated: Date.now(), stale: false });
+        } else throw new Error('Invalid skin option.');
+        return ok(state());
+      } catch (error) { return fail(error); }
+    },
     async state() { return ok(state()); },
     async refresh() { return ok(state()); },
     async guest(name) {
@@ -50,7 +124,11 @@
         if (!value) value = randomName();
         if (!/^[A-Za-z0-9_]{3,16}$/.test(value)) throw new Error('Use 3–16 letters, numbers, or underscores. / Usa 3–16 letras, números o guiones bajos.');
         if (value.toLowerCase() === 'altac101016') throw new Error('That username is reserved. / Ese nombre está reservado.');
-        const stored = load(); stored.guest = { name: value, type: 'guest', skin: null }; save(stored);
+        const stored = load();
+        // The same name keeps its skin; a new name starts with the skin of that Minecraft account, if there is one.
+        if (stored.guest?.name === value && stored.guest.skin) return ok(state());
+        stored.guest = { name: value, type: 'guest', skin: null }; save(stored);
+        try { keepSkin(value, await usernameSkin(value)); } catch { /* no internet: the server still looks the name up */ }
         return ok(state());
       } catch (error) { return fail(error); }
     },
@@ -72,6 +150,16 @@
         const stored = load();
         if (!stored.guest) throw new Error('Choose your guest username, then press Play.');
         if (!native) throw new Error('Open the Altac Launcher app to play.');
+        if (native.setSkin) {
+          let skin = stored.guest.skin;
+          if (!skin?.custom) try {
+            const fresh = await usernameSkin(stored.guest.name);
+            skin = fresh && { ...fresh, ...(skin?.modelOverride && { model: skin.modelOverride, modelOverride: skin.modelOverride }) };
+            keepSkin(stored.guest.name, skin);
+          } catch { /* no internet: the skin from last time */ }
+          const problem = await native.setSkin(key, stored.guest.name, skin?.model || 'default', skin?.texture ? skin.texture.slice(PNG.length) : '');
+          if (problem) throw new Error(problem);
+        }
         const error = await native.play(key, stored.guest.name, Number(stored.memory || 0));
         if (error) throw new Error(error);
         running = true;
@@ -143,14 +231,15 @@
     paint();
     document.getElementById('language')?.addEventListener('change', () => setTimeout(paint, 0));
   }
-  // The profile card opens the username picker: skins need the PC launcher's skin loader, which phones don't have.
+  // The profile card opens the skin screen, as on the PC. Without a username yet, or in an app too old for skins, it asks for the name.
+  const noSkins = () => !load().guest || (native && !native.setSkin);
   document.addEventListener('click', event => {
-    if (!event.target.closest?.('.account[role="button"]')) return;
+    if (!noSkins() || !event.target.closest?.('.account[role="button"]')) return;
     event.preventDefault(); event.stopImmediatePropagation();
     document.getElementById('login')?.click();
   }, true);
   document.addEventListener('keydown', event => {
-    if ((event.key === 'Enter' || event.key === ' ') && event.target.closest?.('.account[role="button"]')) {
+    if (noSkins() && (event.key === 'Enter' || event.key === ' ') && event.target.closest?.('.account[role="button"]')) {
       event.preventDefault(); event.stopImmediatePropagation(); document.getElementById('login')?.click();
     }
   }, true);

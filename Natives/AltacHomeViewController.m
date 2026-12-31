@@ -18,7 +18,7 @@ extern NSMutableArray<NSDictionary *> *remoteVersionList;
 
 static NSString *const AltacScheme = @"altac";
 static NSString *const AltacSite = @"https://altac-launcher.literate-fenugreek.workers.dev";
-static NSString *const AltacPlayable = @"altac-smp";   // Altac SMP is the event on iPhone since 2026-12-23
+static NSString *const AltacPlayable = @"hide-and-seek-betatest";   // the event on iPhone since 2026-12-30
 static NSString *const AltacVersionId = @"fabric-loader-0.19.5-1.21.1";
 static void *AltacProgressContext = &AltacProgressContext;
 
@@ -79,6 +79,8 @@ static void *AltacProgressContext = &AltacProgressContext;
         "const call=(m,...a)=>h.postMessage({m:m,a:a});"
         "return{version:()=>%@,"
         "play:(k,u,m)=>call('play',k,u,m),prepare:k=>call('prepare',k),openFolder:k=>call('openFolder',k),"
+        "setSkin:(k,u,m,p)=>call('setSkin',k,u,m,p),"
+        "usernameSkin:(id,u)=>call('usernameSkin',u).then(j=>window.altacAndroidReply(id,j),e=>window.altacAndroidReply(id,JSON.stringify({error:String(e)}))),"
         "openDownloadPage:()=>call('openDownloadPage'),saveText:(n,t)=>call('saveText',n,t),"
         "openControls:()=>call('openControls'),openGameSettings:()=>call('openGameSettings'),"
         "checkUpdate:id=>call('checkUpdate').then(j=>window.altacAndroidReply(id,j),e=>window.altacAndroidReply(id,JSON.stringify({error:String(e)})))};})();",
@@ -163,6 +165,10 @@ static void *AltacProgressContext = &AltacProgressContext;
 
     if ([method isEqualToString:@"play"]) {
         reply([self playEvent:text(0) user:text(1) memory:[arg(2) intValue]], nil);
+    } else if ([method isEqualToString:@"setSkin"]) {
+        reply([self setSkin:text(3) model:text(2) user:text(1) event:text(0)], nil);
+    } else if ([method isEqualToString:@"usernameSkin"]) {
+        [self usernameSkin:text(0) done:^(NSString *json) { reply(json, nil); }];
     } else if ([method isEqualToString:@"prepare"]) {
         reply([self prepareEvent:text(0)], nil);
     } else if ([method isEqualToString:@"openFolder"]) {
@@ -192,6 +198,66 @@ static void *AltacProgressContext = &AltacProgressContext;
     return nil;
 }
 
+// The skin for the next game: a PNG as base64, or empty for none. Called right before play.
+- (NSString *)setSkin:(NSString *)png model:(NSString *)model user:(NSString *)user event:(NSString *)key {
+    if (![key isEqualToString:AltacPlayable]) return nil;
+    if (png.length > 1500000) return @"The skin is too big. / La skin es demasiado grande.";
+    NSData *bytes = png.length ? [[NSData alloc] initWithBase64EncodedString:png options:0] : nil;
+    if (png.length && !bytes) return @"Broken picture. / Imagen dañada.";
+    @try { installAltacSkin(user, [model isEqualToString:@"slim"], bytes); }
+    @catch (NSException *error) { return [@"The skin could not be set: " stringByAppendingString:error.reason ?: @""]; }
+    return nil;
+}
+
+// The skin of the Minecraft account with this name, as JSON: found, model, png.
+- (void)usernameSkin:(NSString *)user done:(void (^)(NSString *json))done {
+    void (^answer)(NSDictionary *) = ^(NSDictionary *value) {
+        NSString *json = [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:value options:0 error:nil] encoding:NSUTF8StringEncoding];
+        dispatch_async(dispatch_get_main_queue(), ^{ done(json); });
+    };
+    NSDictionary *failed = @{@"error": @"Could not load the username skin. / No se pudo cargar la skin del nombre."}, *none = @{@"found": @NO};
+    NSRegularExpression *valid = [NSRegularExpression regularExpressionWithPattern:@"^[A-Za-z0-9_]{3,16}$" options:0 error:nil];
+    if (user.length == 0 || [valid numberOfMatchesInString:user options:0 range:NSMakeRange(0, user.length)] != 1) { answer(failed); return; }
+    NSData *(^get)(NSString *, NSInteger *) = ^NSData *(NSString *address, NSInteger *status) {
+        __block NSData *result = nil; __block NSInteger code = 0;
+        dispatch_semaphore_t wait = dispatch_semaphore_create(0);
+        NSURLRequest *request = [NSURLRequest requestWithURL:[NSURL URLWithString:address] cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:8];
+        [[NSURLSession.sharedSession dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+            code = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+            result = code == 200 && data.length <= 1048576 ? data : nil;
+            dispatch_semaphore_signal(wait);
+        }] resume];
+        dispatch_semaphore_wait(wait, DISPATCH_TIME_FOREVER);
+        *status = code;
+        return result;
+    };
+    NSDictionary *(^object)(NSData *) = ^NSDictionary *(NSData *data) {
+        id value = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+        return [value isKindOfClass:NSDictionary.class] ? value : nil;
+    };
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSInteger code = 0;
+        @try {
+            NSString *account = object(get([@"https://api.minecraftservices.com/minecraft/profile/lookup/name/" stringByAppendingString:user], &code))[@"id"];
+            if (!account) { answer(code == 404 || code == 204 ? none : failed); return; }
+            NSDictionary *profile = object(get([@"https://sessionserver.mojang.com/session/minecraft/profile/" stringByAppendingString:account], &code));
+            if (!profile) { answer(failed); return; }
+            for (NSDictionary *property in profile[@"properties"]) {
+                if (![property[@"name"] isEqual:@"textures"]) continue;
+                NSDictionary *skin = object([[NSData alloc] initWithBase64EncodedString:property[@"value"] options:0])[@"textures"][@"SKIN"];
+                NSURL *at = skin ? [NSURL URLWithString:skin[@"url"]] : nil;
+                if (!at) break;
+                if (![at.host isEqualToString:@"textures.minecraft.net"] || ![at.path hasPrefix:@"/texture/"]) { answer(failed); return; }
+                NSData *png = get([@"https://textures.minecraft.net" stringByAppendingString:at.path], &code);
+                if (!png) { answer(failed); return; }
+                answer(@{@"found": @YES, @"model": [skin[@"metadata"][@"model"] isEqual:@"slim"] ? @"slim" : @"default", @"png": [png base64EncodedStringWithOptions:0]});
+                return;
+            }
+            answer(none);
+        } @catch (NSException *error) { answer(failed); }
+    });
+}
+
 - (NSString *)playEvent:(NSString *)key user:(NSString *)user memory:(int)memory {
     if (self.task || self.launching) return @"The game is already starting. / El juego ya se está iniciando.";
     NSString *problem = [self prepareEvent:key];
@@ -208,7 +274,7 @@ static void *AltacProgressContext = &AltacProgressContext;
     setPrefObject(@"internal.selected_account", user);
 
     // Voice chat: on once by itself (iOS asks for the microphone at the first word). The switch in the settings stays the player's.
-    if (([key isEqualToString:@"slime-out"] || [key isEqualToString:@"altac-smp"]) && ![NSUserDefaults.standardUserDefaults boolForKey:@"AltacVoiceChat"]) {
+    if ([key isEqualToString:AltacPlayable] && ![NSUserDefaults.standardUserDefaults boolForKey:@"AltacVoiceChat"]) {
         [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"AltacVoiceChat"];
         setPrefBool(@"video.allow_microphone", YES);
     }
@@ -375,7 +441,7 @@ static void *AltacProgressContext = &AltacProgressContext;
     if (![key isEqualToString:AltacPlayable]) return @"This event has no files on iPhone yet. / Este evento aún no tiene archivos en iPhone.";
     NSString *problem = [self prepareEvent:key];
     if (problem) return problem;
-    NSString *folder = [[@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath] stringByAppendingPathComponent:@"altac-events/altac-smp"];
+    NSString *folder = [[@(getenv("GAME_DIR")) stringByResolvingSymlinksInPath] stringByAppendingPathComponent:@"altac-events/hide-and-seek-betatest"];
     NSString *encoded = [folder stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLPathAllowedCharacterSet];
     NSURL *files = [NSURL URLWithString:[@"shareddocuments://" stringByAppendingString:encoded]];
     [UIApplication.sharedApplication openURL:files options:@{} completionHandler:^(BOOL opened) {

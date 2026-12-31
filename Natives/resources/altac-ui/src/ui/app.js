@@ -8,8 +8,8 @@ let pendingGuestEvent = null;
 Object.assign(phrases,{instance_actions:['More options','Más opciones'],instance_details:['Details','Detalles'],archived:['Archived','Archivados']});
 Object.assign(phrases, {
   events:['Play','Jugar'], your_space:['ALTAC LAUNCHER','ALTAC LAUNCHER'], event_hub:['MINECRAFT LIBRARY','BIBLIOTECA DE MINECRAFT'],
-  welcome:['YOUR HOME FOR ALTAC SMP','TU ESPACIO PARA ALTAC SMP'], next_event:['Altac SMP.\nReady when you are.','Altac SMP.\nListo para jugar.'],
-  one_click:['Jump into the SMP, or choose another instance below.','Entra al SMP o elige otra instancia abajo.'],
+  welcome:['YOUR HOME FOR ALTAC EVENTS','TU ESPACIO PARA LOS EVENTOS ALTAC'], next_event:['Hide and Seek.\nThe beta test is open.','Hide and Seek.\nLa prueba beta está abierta.'],
+  one_click:['Join the beta test, or choose another event below.','Entra a la prueba beta o elige otro evento abajo.'],
   library:['Your Minecraft instances','Tus instancias de Minecraft'], featured:['SELECTED INSTANCE','INSTANCIA SELECCIONADA'],
   main_instance:['MAIN INSTANCE','INSTANCIA PRINCIPAL'], secondary:['SECONDARY INSTANCE','INSTANCIA SECUNDARIA'],
   play:['Play','Jugar'], prepare:['Install / repair','Instalar / reparar'], open_folder:['Game folder','Carpeta del juego'],
@@ -17,6 +17,7 @@ Object.assign(phrases, {
   step_add:['Choose an instance','Elige una instancia'],step_sign:['Choose your username','Elige tu nombre'],step_play:['Start Minecraft','Inicia Minecraft'],
   account_note:['Your launcher profile','Tu perfil del launcher'],account_explain:['Your username is used for local play and servers that accept guest profiles. This launcher does not sign you into Microsoft.','Tu nombre se usa en partidas locales y servidores que aceptan perfiles de invitado. Este launcher no inicia sesión en Microsoft.'],
   footer:['ALTAC LAUNCHER · YOUR GAMES, YOUR STYLE','ALTAC LAUNCHER · TUS JUEGOS, TU ESTILO'],
+  shared_settings:['Same settings in every event','Mismos ajustes en todos los eventos'], shared_settings_note:['Your keys, sound, mouse and video settings follow you into every event.','Tus teclas, sonido, ratón y video te siguen a todos los eventos.'],
   settings_explain:['Choose your look, layout and Minecraft memory.','Elige el diseño y la memoria de Minecraft.']
 });
 Object.assign(phrases,{event_mods:['Event mods','Mods del evento'],add_mods:['Add mods (.jar)','A\u00f1adir mods (.jar)'],add_mods_hint:['Choose your Fabric 1.21.1 .jar files, including their dependencies.','Elige los archivos .jar para Fabric 1.21.1, incluidas sus dependencias.'],mods_added:['Mods added:','Mods a\u00f1adidos:']});
@@ -88,7 +89,7 @@ Object.assign(phrases, {
   beta_description:['Try the latest version of Extremo 3: creatures, missions, and a playable dragon.','Prueba la versi\u00f3n m\u00e1s reciente de Extremo 3: criaturas, misiones y un drag\u00f3n jugable.']
 });
 const eventTitle = event => event.id === 'extremo3-betatest' && !event.edited ? t('beta_title') : event.name;
-const eventDescription = event => event.id === 'slime-out' && !event.edited ? (language==='es'?'Agarra un bate, lanza el objetivo lo más lejos que puedas, gana monedas y compra bates más locos. Pelea en El último bate en pie y gana 1.000.000 de monedas. Todos juegan juntos en un servidor.':'Grab a bat, launch the target as far as you can, earn coins and buy crazier bats. Fight in Last Bat Standing and win 1,000,000 coins. Everybody plays together on one server.') : event.id === 'altac-smp' && !event.edited ? (language==='es'?'Tu instancia principal de supervivencia, con el estilo de la cabaña, shaders y mods de rendimiento.':'Your main survival instance, with the cabin theme, shaders and performance mods.') : event.id === 'extremo3-betatest' && !event.edited ? t('beta_description') : event.description || t('ready');
+const eventDescription = event => event.id === 'hide-and-seek-betatest' && !event.edited ? (language==='es'?'Prueba beta. Escóndete por todo el mapa mientras el monstruo cuenta. Después se apagan las luces y solo ves dos bloques. No hagas ruido, usa los casilleros y sobrevive tres rondas.':'Beta test. Hide anywhere on the map while the monster counts. Then the lights go out and you only see two blocks. Stay quiet, use the lockers and survive three rounds.') : event.id === 'slime-out' && !event.edited ? (language==='es'?'Agarra un bate, lanza el objetivo lo más lejos que puedas, gana monedas y compra bates más locos. Pelea en El último bate en pie y gana 1.000.000 de monedas. Todos juegan juntos en un servidor.':'Grab a bat, launch the target as far as you can, earn coins and buy crazier bats. Fight in Last Bat Standing and win 1,000,000 coins. Everybody plays together on one server.') : event.id === 'altac-smp' && !event.edited ? (language==='es'?'Tu instancia principal de supervivencia, con el estilo de la cabaña, shaders y mods de rendimiento.':'Your main survival instance, with the cabin theme, shaders and performance mods.') : event.id === 'extremo3-betatest' && !event.edited ? t('beta_description') : event.description || t('ready');
 const soonText = event => t(event?.soonLabel ? 'soon' : 'coming_soon');
 const isDiscontinued = event => !event?.comingSoon && (event?.id === "squid-craft" || event?.discontinued === true);
 function showInstanceDetails(event){
@@ -209,7 +210,7 @@ function render() {
   const activeEvents=state.events.filter(event=>!isDiscontinued(event)),archivedEvents=state.events.filter(isDiscontinued);
   const eventCount=activeEvents.length+(state.upcoming||[]).length;
   $('event-count').textContent = eventCount;
-  const mainInstance=state.events.find(event=>event.id==='altac-smp');
+  const mainInstance=state.events.find(event=>event.id==='hide-and-seek-betatest');
   $('smp-shortcut').hidden=!mainInstance;
   $('smp-shortcut').onclick=()=>{if(mainInstance){selected=mainInstance.key;renderFeatured(mainInstance);document.querySelector('[data-view="events"]').click();}};
   $('library-count').textContent = `${eventCount} ${language === 'es' ? 'eventos' : 'events'}`;
@@ -220,10 +221,11 @@ function render() {
   else $('avatar').textContent = state.account?.name.slice(0, 2).toUpperCase() || 'G';
   $('login').textContent = t(state.account ? 'change_username' : 'choose_username');
   $('memory').value = String(state.settings.memory || 0);
+  $('shared-settings').checked = state.settings.sharedSettings !== false;
   $('event-grid').replaceChildren(...(state.upcoming||[]).map(upcomingCard),...activeEvents.map(card));
   $('archived-instances').hidden=archivedEvents.length===0;$('archived-summary').textContent=t('archived')+' · '+archivedEvents.length;
   $('archived-grid').replaceChildren(...archivedEvents.map(card));
-  const event = [...(state.upcoming||[]),...state.events].find(e => e.key === selected) || activeEvents.find(e=>e.id==='altac-smp') || state.upcoming?.[0] || activeEvents[0];
+  const event = [...(state.upcoming||[]),...state.events].find(e => e.key === selected) || activeEvents.find(e=>e.id==='hide-and-seek-betatest') || state.upcoming?.[0] || activeEvents[0];
   if (event) { selected = event.key; renderFeatured(event); }
   else { selected = null; window.altEventsUI?.emptyFeatured(); }
   if (working) setDisabled(true);
@@ -249,8 +251,8 @@ $('guest-form').onsubmit = event => {
   }).then(() => { if (requestedEvent && state.account && !$('guest-dialog').open) play(requestedEvent); });
 };
 $('refresh').onclick = () => action(async () => { state = await api('refresh'); });
-$('language').onchange = () => { language = $('language').value; render(); action(async () => { state = await api('settings', { language, memory: Number(state.settings.memory || 0) }); }); };
-$('settings-form').onsubmit = event => { event.preventDefault(); action(async () => { state = await api('settings', { language, memory: Number($('memory').value) }); toast(t('saved'), true); }); };
+$('language').onchange = () => { language = $('language').value; render(); action(async () => { state = await api('settings', { language, memory: Number(state.settings.memory || 0), sharedSettings: state.settings.sharedSettings !== false }); }); };
+$('settings-form').onsubmit = event => { event.preventDefault(); action(async () => { state = await api('settings', { language, memory: Number($('memory').value), sharedSettings: $('shared-settings').checked }); toast(t('saved'), true); }); };
 
 function hostDetails() {
   return {id:$('host-id').value.trim(),name:$('host-name').value.trim(),version:$('host-version').value.trim(),minecraft:$('host-minecraft').value.trim(),loader:{type:$('host-loader').value,version:$('host-loader-version').value.trim()},memory:Number($('host-memory').value),server:$('host-server').value.trim(),description:$('host-description').value.trim(),...window.altEventsUI?.studioArtwork()};

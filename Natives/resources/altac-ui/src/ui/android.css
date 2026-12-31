@@ -3,3 +3,15 @@
 #discord-settings, #discord-activity, #add-event, #hero-add, #add-dialog { display: none !important; }
 html.altac-android, html.altac-android body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 html.altac-android input, html.altac-android textarea { -webkit-user-select: text; user-select: text; }
+/* The skin screen on a low, wide phone: tighter, and Save stays in view while the rest scrolls. */
+html.altac-android #player-profile header { padding: 16px 28px 12px; }
+html.altac-android #player-profile .pf-eyebrow, html.altac-android #player-profile header p, html.altac-android .pf-description { display: none; }
+html.altac-android #player-profile h2 { margin: 0; font-size: 24px; }
+html.altac-android #player-profile .pf-close { min-width: 48px; min-height: 48px; margin: -8px -8px 0 0; }
+html.altac-android .pf-layout { padding: 0 28px 16px; }
+html.altac-android .pf-stage { padding: 12px; }
+html.altac-android .pf-upload { min-height: 96px; }
+html.altac-android .pf-options h4 { margin: 14px 0 8px; }
+html.altac-android .pf-rotation button, html.altac-android .pf-rename, html.altac-android .pf-reset, html.altac-android .pf-refresh { min-height: 40px; font-size: 13px; }
+html.altac-android #player-profile footer { position: sticky; bottom: 0; z-index: 3; padding: 12px 28px; background: #14151b; border-top: 1px solid #ffffff14; }
+html.altac-android #player-profile footer button { min-height: 44px; }
